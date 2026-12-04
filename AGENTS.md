@@ -32,13 +32,16 @@ KuroAdapter-Pure（纯净线：纯 Java Paper 插件）与第三方对端（napu
 
 ```bash
 pnpm install            # 安装依赖（mise：node 26）
-pnpm check              # biome check + tsc --noEmit
+pnpm check              # biome check + tsc --noEmit（已含 lint 与类型检查，勿重复单跑）
 pnpm fix                # biome 自动修复 + tsc
-pnpm test               # vitest run（协议单测 + 夹具一致性门禁）
-pnpm build              # tsdown 双格式构建（dist/index.mjs + dist/index.cjs，ADR-001）
-pnpm gate               # 提交前门禁（唯一权威）：check+test+build+verify:fixtures+verify:version+verify:docs
+pnpm test               # vitest run（默认 --reporter=agent --silent=passed-only，低噪音）
+pnpm build              # tsdown 双格式构建（人类使用，含产物清单）
+pnpm build:quiet        # tsdown --logLevel error（AI/门禁使用，仅报错）
+pnpm gate               # 提交前门禁（唯一权威）：check+test+build:quiet+verify:fixtures+verify:version+verify:docs
 pnpm verify:release     # 发布前终验（版本锚 / 夹具目录 / 版本史行 / npm pack 发布件清单；依赖 build）
 ```
+
+> **AI 上下文节流指引**：日常改动优先单文件精确验证（如 `pnpm exec vitest run src/messages/ws.test.ts`），构建走 `pnpm build:quiet`；`pnpm check` / `pnpm gate` 已包含 lint、typecheck 与静默构建，禁止在已跑 `check` / `gate` 后重复执行全量 `lint` 或裸 `pnpm build` 刷屏。
 
 `verify:release` 必须在 `pnpm gate`（含 build）之后跑；`pnpm verify:trust` 只在发布链的
 publish 环（有 `id-token: write`）有意义，本地会直接拒绝。

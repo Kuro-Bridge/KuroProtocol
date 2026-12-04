@@ -41,18 +41,19 @@
     },
     "scripts": {
         "build": "tsdown",
+        "build:quiet": "tsdown --logLevel error",
         "lint": "biome lint .",
         "format": "biome format --write .",
         "check": "biome check . && tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
         "fix": "biome check --write . && tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
-        "test": "vitest run",
+        "test": "vitest run --reporter=agent --silent=passed-only",
         "test:watch": "vitest",
         "verify:fixtures": "node scripts/verify-fixtures.ts",
         "verify:version": "node scripts/assert-version.ts",
         "verify:docs": "node scripts/check-doc-links.ts",
         "verify:release": "node scripts/verify-release.ts",
         "verify:trust": "node scripts/verify-trust.ts",
-        "gate": "pnpm check && pnpm test && pnpm build && pnpm verify:fixtures && pnpm verify:version && pnpm verify:docs"
+        "gate": "pnpm check && pnpm test && pnpm build:quiet && pnpm verify:fixtures && pnpm verify:version && pnpm verify:docs"
     },
     "dependencies": {
         "zod": "^4.0.0"
