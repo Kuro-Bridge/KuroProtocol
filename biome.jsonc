@@ -112,7 +112,8 @@
             // - useTopLevelRegex：parseSums 的 /\r?\n/ 行拆分——SHA256SUMS 单文件单次解析
             //   （每次运行仅调用一次），无热路径重编译开销，提升到顶层属代码移动。
             // 域内其余规则（格式、noConsole、命名等）全量生效，仅豁免本两条重构级规则；
-            // scripts/ 另两个文件（check-doc-links.ts / assert-version.ts）无任何豁免。
+            // scripts/ 其余四个文件（assert-version.ts / check-doc-links.ts / verify-release.ts /
+            // verify-trust.ts）无任何豁免。
             "includes": ["scripts/verify-fixtures.ts"],
             "linter": {
                 "rules": {

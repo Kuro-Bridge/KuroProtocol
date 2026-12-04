@@ -34,8 +34,8 @@
 KuroBridge 生态（协议视角）
 │
 ├─ 协议契约 SSOT · KuroProtocol（← 本仓，独立仓）
-│    kurobridge-ws v0.4.0：zod schema + 对端规格书 + 16 份金样本
-│    全部实现经 npm 依赖 @kuro-bridge/protocol ^0.4.0 消费
+│    kurobridge-ws v0.4.1：zod schema + 对端规格书 + 16 份金样本
+│    全部实现经 npm 依赖 @kuro-bridge/protocol ^0.4.1 消费
 │
 ├─ MC 侧 · WS 服务端（对端主动连入，服务端不回连）
 │    ├─ KuroAdapter · 全量线：Paper JAR + 内嵌 Node 业务核心
@@ -55,7 +55,7 @@ KuroBridge 生态（协议视角）
 | **Schema** | `src/` | zod schema 全集（线格式骨架 + WS / IPC 帧定义），帧名与字段的 SSOT |
 | **规格书** | [`docs/protocol/`](docs/README.md) | 跨仓对端接入规格：连接生命周期（lifecycle）、帧目录（frames）、IPC 内部通道（ipc）、版本模型（versioning） |
 | **金样本** | `fixtures/v0.4/` | 16 份行为样本 + `SHA256SUMS`，随 npm 包分发的物理契约（格式见 [`docs/protocol/fixtures.md`](docs/protocol/fixtures.md)） |
-| **沿革** | [`docs/protocol/versioning.md`](docs/protocol/versioning.md) | 协议 0.1 → 0.4.0 简史与 bump 规则 |
+| **沿革** | [`docs/protocol/versioning.md`](docs/protocol/versioning.md) | 协议 0.1 → 0.4.1 简史与 bump 规则 |
 | **决策** | [`docs/architecture/decisions.md`](docs/architecture/decisions.md) | ADR-001~004 结论（SSOT 收口、发布线唯一、金样本分发、OIDC 发布流水线） |
 
 版本协商与兼容：`hello` 期对表 `protocolVersion`，主版本号相同即兼容（`isProtocolVersionCompatible`，如 0.2.0 对端可连 0.4.0 服务端）；旧名 `kurobot-ws` 自 0.4.0 起握手期拒绝，无双名兼容。
@@ -132,7 +132,7 @@ pnpm gate           # 提交前唯一权威门禁：check + test + build + 夹�
 
 ## 发布状态
 
-- **现行**：`@kuro-bridge/protocol@0.4.0`（npm `latest`，2026-09-18 上架），tag `v0.4.0` 已推远端。
+- **现行**：`@kuro-bridge/protocol@0.4.1`（npm `latest`，2026-10-24 上架；`0.4.0` 为拆仓首发），tag `v0.4.1` 已推远端。
 - **发布线**：`.github/workflows/release.yml`——push main 的提交若携带未上架版本，经 `prepare`
   门禁与发布件终验后停在 `release` environment 审批，批准后由 OIDC 上架并自动打 tag；仓内不存
   任何 npm token。细节见[发布手册](docs/guides/release.md)。

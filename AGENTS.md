@@ -48,7 +48,7 @@ publish 环（有 `id-token: write`）有意义，本地会直接拒绝。
 `package.json` 版本尚未上架即触发，registry 比对保证幂等；版本 ≡ 协议版本由四件套手写，
 **不引入 changesets**。environment / npm 信任配置 / ruleset 等一次性前置与排障见
 `docs/guides/release.md`。
-**已发布**：0.4.0（2026-09-18T11:17Z 上架 npmjs，latest）；npm 旧线 0.1.0（拆仓前夜从主仓
+**已发布**：0.4.1（2026-10-24 经 OIDC 上架 npmjs，latest；0.4.0 为 2026-09-18 拆仓首发）；npm 旧线 0.1.0（拆仓前夜从主仓
 误发，两轴错位、exports 缺 require）已 deprecate。后续发布按 `docs/guides/release.md` 手册重走，
 背景与事故记录见 `docs/architecture/decisions.md` ADR-001。
 

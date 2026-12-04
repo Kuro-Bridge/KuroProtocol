@@ -30,7 +30,8 @@
 "module: peer-guide":
   - changed-files:
       - any-glob-to-any-file:
-          - "/docs/peer-guide.md"
+          - "docs/protocol/**"
+          - "/docs/guides/peer-conventions.md"
 
 "documentation":
   - changed-files:

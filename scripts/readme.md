@@ -1,7 +1,7 @@
 # scripts/ —— 门禁与校验脚本
 
-> 协议仓单包形态的脚本入口（工作区约定：monorepo 用 `toolings/`，单包仓维持 `scripts/`，
-> 见根 README「约定」节）。各脚本完整语义以脚本头注为准，此处只做盘点与入口索引；
+> 协议仓单包形态的脚本入口（工作区约定：monorepo 用 `toolings/`，单包仓维持 `scripts/`）。
+> 各脚本完整语义以脚本头注为准，此处只做盘点与入口索引；
 > 前三个挂 `pnpm gate`（提交前唯一权威门禁），后两个只在发布链（`.github/workflows/release.yml`）
 > 里调用。
 
