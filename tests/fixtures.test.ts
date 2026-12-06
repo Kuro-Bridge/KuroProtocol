@@ -70,7 +70,7 @@ import unknownResultNoEcho from "../fixtures/v1.0/tolerance/unknown-result-no-ec
 import wireSkeletonInvalid from "../fixtures/v1.0/tolerance/wire-skeleton-invalid.json" with {
     type: "json",
 };
-import { validateFixture } from "./fixtures.js";
+import { validateFixture } from "../src/fixtures.ts";
 
 /** 夹具注册表：fixtures/v1.0 全部金样本（新增夹具须在此登记 import 与条目）。 */
 const rawFixtures: unknown[] = [

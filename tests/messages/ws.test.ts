@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ERROR_CODES, KNOWN_CAPABILITIES } from "../index.js";
+import { ERROR_CODES, KNOWN_CAPABILITIES } from "../../src/index.ts";
 import {
     advancementFrame,
     banFrame,
@@ -32,7 +32,7 @@ import {
     WS_OUTBOUND_TYPES,
     wsInboundFrame,
     wsOutboundFrame,
-} from "./ws.js";
+} from "../../src/messages/ws.ts";
 
 const UUID = "123e4567-e89b-12d3-a456-426614174000";
 const SAMPLE_UUID_V4 = "123e4567-e89b-42d3-a456-426614174000";

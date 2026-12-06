@@ -16,7 +16,7 @@ import {
     WS_OUTBOUND_TYPES,
     WS_SUBPROTOCOL,
     wireFrameSchema,
-} from "./index.js";
+} from "../src/index.ts";
 
 describe("protocol 元信息（1.0.0）", () => {
     it("协议名、版本号与 WS 子协议符合 1.0.0 规范", () => {

@@ -2,7 +2,7 @@
 
 > **物理契约**：`fixtures/` 下的 `v<版本>/` 目录是 KuroBridge 生态实现阵营的跨仓一致性样本——
 > 消费方按版本目录整目录消费（npm 包自带全目录，或跨仓拷贝进各自测试资源）；TS 侧由
-> `src/fixtures.test.ts` 做一致性门禁（正样本必须被 zod parse 通过、拒绝样本必须被拒）。
+> `tests/fixtures.test.ts` 做一致性门禁（正样本必须被 zod parse 通过、拒绝样本必须被拒）。
 > 格式变更属协议仓结构性变更，须同步更新本文件与所有消费方。
 
 ## 目录结构
@@ -63,15 +63,15 @@ fixtures/
 
 - 协议任何变更 = `src/` schema + `docs/protocol/` 规格文档 + `fixtures/` + `docs/protocol/versioning.md`
   同批落地（AGENTS.md 硬性约束）。
-- **新增夹具四步**：加 JSON 金样本 → 重算 `SHA256SUMS` → 在 `src/fixtures.test.ts` 登记
+- **新增夹具四步**：加 JSON 金样本 → 重算 `SHA256SUMS` → 在 `tests/fixtures.test.ts` 登记
   import 与注册表条目 → 跑校验命令确认。**无需改任何份数字**——份数真相 = `SHA256SUMS`
   行数 = 注册表长度，由校验命令机器比对。
 - `SHA256SUMS` 格式要求：`<64位小写sha256><两个空格><相对路径正斜杠>`，按相对路径字典序排列、LF 换行，例如在版本目录下执行：
   `cd fixtures/v1.0 && sha256sum frames/*.json handshake/*.json tolerance/*.json > SHA256SUMS`
 - 校验命令两条：仓内 `pnpm verify:fixtures`（三方一致：fixtures 目录 ↔ `SHA256SUMS` ↔
-  `src/fixtures.test.ts` 注册表，另加逐文件 sha256 实算）；包内 `npx kuro-bridge-verify-fixtures`
+  `tests/fixtures.test.ts` 注册表，另加逐文件 sha256 实算）；包内 `npx kuro-bridge-verify-fixtures`
   （两方：目录 ↔ `SHA256SUMS` + 实算，本仓 ADR-003）。
-- TS 门禁 `src/fixtures.test.ts` 以**静态 import** 逐份消费（保持 `src/` 零 Node API）。
+- TS 门禁 `tests/fixtures.test.ts` 以**静态 import** 逐份消费（保持 `src/` 零 Node API）。
 - 消费方按包内版本目录（`fixtures/` 下的 `v<major>.<minor>/`）消费并以 `SHA256SUMS` 校验
   （bin 命令或测试内嵌 `validateFixture`）；跨仓手拷时在测试资源旁留 pin 记录（来源 + 版本 +
   日期）。

@@ -1,5 +1,5 @@
 /**
- * 金样本夹具契约校验（docs/protocol/fixtures.md；从 src/fixtures.test.ts 平移提炼，ADR-002 选 C）
+ * 金样本夹具契约校验（docs/protocol/fixtures.md；从 tests/fixtures.test.ts 平移提炼，ADR-002 选 C）
  *
  * 契约语义摘要（accept/reject × wire/dispatch 三分支 + behavior 引用）：
  * - 元 schema（fixtureSchema）：name/note/source、frames[{dir, frame}].min(1)、expect 三段

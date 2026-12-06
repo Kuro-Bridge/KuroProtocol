@@ -41,7 +41,7 @@ pnpm gate               # 提交前门禁（唯一权威）：check+test+build:q
 pnpm verify:release     # 发布前终验（版本锚 / 夹具目录 / 版本史行 / npm pack 发布件清单；依赖 build）
 ```
 
-> **AI 上下文节流指引**：日常改动优先单文件精确验证（如 `pnpm exec vitest run src/messages/ws.test.ts`），构建走 `pnpm build:quiet`；`pnpm check` / `pnpm gate` 已包含 lint、typecheck 与静默构建，禁止在已跑 `check` / `gate` 后重复执行全量 `lint` 或裸 `pnpm build` 刷屏。
+> **AI 上下文节流指引**：日常改动优先单文件精确验证（如 `pnpm exec vitest run tests/messages/ws.test.ts`），构建走 `pnpm build:quiet`；`pnpm check` / `pnpm gate` 已包含 lint、typecheck 与静默构建，禁止在已跑 `check` / `gate` 后重复执行全量 `lint` 或裸 `pnpm build` 刷屏。
 
 `verify:release` 必须在 `pnpm gate`（含 build）之后跑；`pnpm verify:trust` 只在发布链的
 publish 环（有 `id-token: write`）有意义，本地会直接拒绝。
@@ -49,16 +49,15 @@ publish 环（有 `id-token: write`）有意义，本地会直接拒绝。
 发布：**只能从本仓出、且只经 `.github/workflows/release.yml`**（npm 可信发布 / OIDC，
 `release` environment 审批，仓内无长期 token；构建期代码与 token 分 job）。push main 时若
 `package.json` 版本尚未上架即触发，registry 比对保证幂等；版本 ≡ 协议版本由四件套手写，
-**不引入 changesets**。environment / npm 信任配置 / ruleset 等一次性前置与排障见
-`docs/guides/release.md`。
+**不引入 changesets**。environment / npm 信任配置 / ruleset 等前置见 `.github/workflows/release.yml`。
 **已发布**：0.4.1（2026-10-24 经 OIDC 上架 npmjs，latest；0.4.0 为 2026-09-18 拆仓首发）；npm 旧线 0.1.0（拆仓前夜从主仓
-误发，两轴错位、exports 缺 require）已 deprecate。后续发布按 `docs/guides/release.md` 手册重走，
+误发，两轴错位、exports 缺 require）已 deprecate。后续发布经 `.github/workflows/release.yml` 触发，
 背景与事故记录见 `docs/architecture/decisions.md` ADR-001。
 
 金样本随包分发（ADR-003）：`package.json` 的 `files` 含 `fixtures`，bin
 `kuro-bridge-verify-fixtures`——装包即得 `fixtures/v0.4/` + `SHA256SUMS`，包内一条命令两方
 校验（目录 ↔ SHA256SUMS + sha256 实算）。新增夹具流程：加 JSON + 重算 `SHA256SUMS` + 在
-`src/fixtures.test.ts` 登记 import 与注册表条目（无需改任何份数字），详见 `docs/protocol/fixtures.md`。
+`tests/fixtures.test.ts` 登记 import 与注册表条目（无需改任何份数字），详见 `docs/protocol/fixtures.md`。
 
 ## 代码风格（biome 已强制，手动也须遵守）
 

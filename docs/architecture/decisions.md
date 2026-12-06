@@ -18,7 +18,7 @@
 
 ## ADR-002 fixtures 契约校验导出 validateFixture（2026-09-17）
 
-金样本契约校验原本内联在 `src/fixtures.test.ts`（与 vitest 耦合，包消费方不可达），三个实现
+金样本契约校验原本内联在 `tests/fixtures.test.ts`（与 vitest 耦合，包消费方不可达），三个实现
 阵营各自手写同一套校验逻辑，漂移只是时间问题。
 
 - **结论**：校验逻辑提炼为 `src/fixtures.ts` 纯函数 `validateFixture`（零 Node API，数据进、

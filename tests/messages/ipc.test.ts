@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ERROR_CODES } from "../index.js";
+import { ERROR_CODES } from "../../src/index.ts";
 import {
     broadcastRequestFrame,
     broadcastResultFrame,
@@ -16,7 +16,7 @@ import {
     readyFrame,
     shutdownFrame,
     statusEventFrame,
-} from "./ipc.js";
+} from "../../src/messages/ipc.ts";
 
 const UUID = "123e4567-e89b-12d3-a456-426614174000";
 const SAMPLE_UUID_V4 = "123e4567-e89b-42d3-a456-426614174000";

@@ -31,7 +31,7 @@
 完整文档路由见 [文档索引](./docs/README.md)：
 
 - **协议规格**：[连接生命周期](./docs/protocol/lifecycle.md) · [帧目录](./docs/protocol/frames.md) · [IPC 通道](./docs/protocol/ipc.md) · [金样本契约](./docs/protocol/fixtures.md) · [版本模型](./docs/protocol/versioning.md)
-- **架构与指南**：[架构总览](./docs/architecture/overview.md) · [架构决策](./docs/architecture/decisions.md) · [对端业务约定](./docs/guides/peer-conventions.md) · [发布手册](./docs/guides/release.md)
+- **架构与指南**：[架构总览](./docs/architecture/overview.md) · [架构决策](./docs/architecture/decisions.md) · [对端业务约定](./docs/guides/peer-conventions.md)
 
 ## English
 

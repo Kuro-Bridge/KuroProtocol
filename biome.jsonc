@@ -9,6 +9,7 @@
         "ignoreUnknown": false,
         "includes": [
             "src/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+            "tests/**/*.ts",
             "scripts/**/*.ts",
             "tsdown.config.ts",
             "vitest.config.ts"

@@ -11,11 +11,11 @@
  *   2. SHA256SUMS 登记：逐行 `<64 位小写 hex><空白><相对路径>`（实际为两个空格，兼容
  *      多空格/制表符），并逐行实算文件 sha256（node:crypto）与登记值比对——hash 不符
  *      或文件缺失即违规；
- *   3. 测试注册表：<root>/src/fixtures.test.ts 的静态 import
+ *   3. 测试注册表：<root>/tests/fixtures.test.ts 的静态 import
  *      `from "../fixtures/<版本目录>/....json"`（该文件保持静态 import 形态）。
  * 附加校验（与三方比对同级违规）：SHA256SUMS 文件存在；每个枚举到的 JSON 可解析。
  *
- * 双模式自动降级：src/fixtures.test.ts 存在（仓内形态）= 三方校验；不存在
+ * 双模式自动降级：tests/fixtures.test.ts 存在（仓内形态）= 三方校验；不存在
  * （node_modules/@kuro-bridge/protocol 包内形态）= 两方（目录 ↔ SHA256SUMS）并打印
  * 模式说明。全部违规聚齐后统一输出再 exit 1（不首错即退，方便一次看清）；无违规
  * exit 0。
@@ -202,8 +202,8 @@ function main(): void {
         );
     }
 
-    // —— 模式判定：src/fixtures.test.ts 在则三方，不在（包内形态）则两方降级 ——
-    const testFile = join(ROOT, "src", "fixtures.test.ts");
+    // —— 模式判定：tests/fixtures.test.ts 在则三方，不在（包内形态）则两方降级 ——
+    const testFile = join(ROOT, "tests", "fixtures.test.ts");
     const repoMode = existsSync(testFile);
 
     // —— 第 1 方：目录实况（递归全部 .json）+ JSON 可解析校验 ——
