@@ -1,6 +1,6 @@
 <div align="center">
 <h1 id="kuroprotocol">
-  <img src=".github/assets/wordmark.svg" alt="KuroBridge Protocol" width="560">
+  <img src=".github/assets/wordmark.svg" alt="KuroBridge Protocol" width="800">
 </h1>
 <p>
   <a href="https://github.com/Kuro-Bridge/Protocol/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Kuro-Bridge/Protocol/ci.yml?style=flat-square&label=CI" alt="CI"></a>&emsp;
