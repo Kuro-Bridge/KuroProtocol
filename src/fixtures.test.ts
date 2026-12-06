@@ -7,54 +7,54 @@
  * 静态 import（不用 node:fs）保持 src 零 Node API；新增夹具须在此登记 import 与条目。
  */
 import { describe, expect, it } from "vitest";
-import bindingsUpdated from "../fixtures/v0.4/frames/bindings-updated.json" with { type: "json" };
-import chatGameToPlatform from "../fixtures/v0.4/frames/chat-game-to-platform.json" with {
+import bindingsUpdated from "../fixtures/v0.5/frames/bindings-updated.json" with { type: "json" };
+import chatGameToPlatform from "../fixtures/v0.5/frames/chat-game-to-platform.json" with {
     type: "json",
 };
-import chatPlatformToServer from "../fixtures/v0.4/frames/chat-platform-to-server.json" with {
+import chatPlatformToServer from "../fixtures/v0.5/frames/chat-platform-to-server.json" with {
     type: "json",
 };
-import commandResultChunked from "../fixtures/v0.4/frames/command-result-chunked.json" with {
+import commandResultChunked from "../fixtures/v0.5/frames/command-result-chunked.json" with {
     type: "json",
 };
-import commandResultForbidden from "../fixtures/v0.4/frames/command-result-forbidden.json" with {
+import commandResultForbidden from "../fixtures/v0.5/frames/command-result-forbidden.json" with {
     type: "json",
 };
-import commandRoundtrip from "../fixtures/v0.4/frames/command-roundtrip.json" with { type: "json" };
-import extendedEvents from "../fixtures/v0.4/frames/extended-events.json" with { type: "json" };
-import gameEvents from "../fixtures/v0.4/frames/game-events.json" with { type: "json" };
-import heartbeatPingPong from "../fixtures/v0.4/frames/heartbeat-ping-pong.json" with {
+import commandRoundtrip from "../fixtures/v0.5/frames/command-roundtrip.json" with { type: "json" };
+import extendedEvents from "../fixtures/v0.5/frames/extended-events.json" with { type: "json" };
+import gameEvents from "../fixtures/v0.5/frames/game-events.json" with { type: "json" };
+import heartbeatPingPong from "../fixtures/v0.5/frames/heartbeat-ping-pong.json" with {
     type: "json",
 };
-import queryRoundtrip from "../fixtures/v0.4/frames/query-roundtrip.json" with { type: "json" };
-import serverLifecycle from "../fixtures/v0.4/frames/server-lifecycle.json" with { type: "json" };
-import handshakeHelloSuccess from "../fixtures/v0.4/handshake/hello-success.json" with {
+import queryRoundtrip from "../fixtures/v0.5/frames/query-roundtrip.json" with { type: "json" };
+import serverLifecycle from "../fixtures/v0.5/frames/server-lifecycle.json" with { type: "json" };
+import handshakeHelloSuccess from "../fixtures/v0.5/handshake/hello-success.json" with {
     type: "json",
 };
-import handshakeTokenAuthClose1008 from "../fixtures/v0.4/handshake/token-auth-close-1008.json" with {
+import handshakeTokenAuthClose1008 from "../fixtures/v0.5/handshake/token-auth-close-1008.json" with {
     type: "json",
 };
-import handshakeVersionMismatchClose1002 from "../fixtures/v0.4/handshake/version-mismatch-close-1002.json" with {
+import handshakeVersionMismatchClose1002 from "../fixtures/v0.5/handshake/version-mismatch-close-1002.json" with {
     type: "json",
 };
-import knownTypeInvalidBody from "../fixtures/v0.4/tolerance/known-type-invalid-body.json" with {
+import knownTypeInvalidBody from "../fixtures/v0.5/tolerance/known-type-invalid-body.json" with {
     type: "json",
 };
-import unknownEventIgnored from "../fixtures/v0.4/tolerance/unknown-event-ignored.json" with {
+import unknownEventIgnored from "../fixtures/v0.5/tolerance/unknown-event-ignored.json" with {
     type: "json",
 };
-import unknownRequestUnknownResultReply from "../fixtures/v0.4/tolerance/unknown-request-unknown-result-reply.json" with {
+import unknownRequestUnknownResultReply from "../fixtures/v0.5/tolerance/unknown-request-unknown-result-reply.json" with {
     type: "json",
 };
-import unknownResultNoEcho from "../fixtures/v0.4/tolerance/unknown-result-no-echo.json" with {
+import unknownResultNoEcho from "../fixtures/v0.5/tolerance/unknown-result-no-echo.json" with {
     type: "json",
 };
-import wireSkeletonInvalid from "../fixtures/v0.4/tolerance/wire-skeleton-invalid.json" with {
+import wireSkeletonInvalid from "../fixtures/v0.5/tolerance/wire-skeleton-invalid.json" with {
     type: "json",
 };
 import { validateFixture } from "./fixtures.js";
 
-/** 夹具注册表：fixtures/v0.4 全部金样本（新增夹具须在此登记 import 与条目）。 */
+/** 夹具注册表：fixtures/v0.5 全部金样本（新增夹具须在此登记 import 与条目）。 */
 const rawFixtures: unknown[] = [
     handshakeHelloSuccess,
     handshakeVersionMismatchClose1002,
@@ -88,7 +88,7 @@ function sampleNameOf(raw: unknown): string {
     return "（name 缺失或非法的样本）";
 }
 
-describe("金样本夹具一致性门禁（fixtures/v0.4）", () => {
+describe("金样本夹具一致性门禁（fixtures/v0.5）", () => {
     it("夹具注册表：全部通过 validateFixture 且 name 唯一", () => {
         const fixtures = rawFixtures.map((raw) => {
             const result = validateFixture(raw);

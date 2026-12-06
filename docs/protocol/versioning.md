@@ -1,7 +1,7 @@
 # 版本模型与 bump 规则
 
 > 版本 SSOT：`src/meta.ts` 的 `PROTOCOL_VERSION`；**包版本 ≡ 协议版本**（`package.json` 的
-> `version` 与之恒等，`pnpm verify:version` 机器锚定）。现行 0.4.1（npm latest）。
+> `version` 与之恒等，`pnpm verify:version` 机器锚定）。现行 0.5.0。
 
 ## 双层版本模型
 
@@ -43,6 +43,7 @@ type"}`、未知事件帧忽略、未知 `_result` 不回执防乒乓）+ body �
 | **0.4.0** | 2026-09-14 | 改名 | **Breaking（唯一）**：握手子协议 `kurobot-ws.v1` → `kurobridge-ws.v1`、`PROTOCOL_NAME` 同步改名（品牌迁移 KuroBot → KuroBridge，ADR-030）。`.v1` 大版本不变，**帧 schema 形状零变化**；one-name-only——旧名对端握手期直接拒绝，不做双名兼容、不做自动迁移。npm scope 同步 `@kurobot/*` → `@kuro-bridge/*` | ADR-030、RENAME-NOTES |
 | （拆仓） | 2026-09-15 | KuroProtocol | 本仓建立：自主仓 `59d3be7` 平移（协议内容零改动），接管协议演进；包 `@kuro-bridge/protocol` 版本对齐 **0.4.0** | 本仓决策档案 ADR-001 |
 | **0.4.1** | 2026-10-24 | 发布工程 | 发布件与元数据修复：bin 切 TS 源码分发（Node ≥ 22.18 类型擦除）、补 `repository`（provenance 校验必需）、发布链改 OIDC 可信发布（ADR-004）。**线协议零变更**：schema / 帧目录 / 金样本均不动，`fixtures/v0.4/` 继续有效 | 本仓 ADR-004 |
+| **0.5.0** | 2026-12-06 | 协议扩展 | 新增 `server_start` / `server_stop` 生命周期事件、`advancement` / `kick` / `ban` / `broadcast` / `server_switch` 出站事件；`query` 增 `kind="players"`、`status` 增可选 `players`；全出站事件增可选多服标识 `serverId` / `serverName`；`command_result` 支持长输出同 id 分段流式回传（`chunkIndex` / `totalChunks` / `isFinal`）。新建 `fixtures/v0.5/` 金样本目录（19 份） | 本仓 commits `8d0d2e7`、`5537dae`、`874d803` |
 
 0.1.0 → 0.4.0 的演进发生在主仓 KuroAdapter（出处列的 ADR 编号与阶段册均指主仓台账，见
 `src/meta.ts` 版本史注释）；本仓自 0.4.0 起接管协议演进。

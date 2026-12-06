@@ -16,7 +16,7 @@
 |---|---|
 | `src/meta.ts` | 协议名 `kurobridge-ws`、`PROTOCOL_VERSION`、WS 子协议 `kurobridge-ws.v1`、主版本兼容判定 `isProtocolVersionCompatible` |
 | `src/frame.ts` | 线格式骨架与帧工厂：`wireFrameSchema`、`eventFrameSchema` / `requestFrameSchema`、`encodeFrame`、通用结果体 |
-| `src/messages/ws.ts` | WS 侧全部帧 schema：对端→服务端 5 帧、服务端→对端 10 帧、双向聚合 union、`WS_INBOUND_TYPES` 已知类型清单 |
+| `src/messages/ws.ts` | WS 侧全部帧 schema：对端→服务端 5 帧、服务端→对端 17 帧、双向聚合 union、`WS_INBOUND_TYPES` 已知类型清单 |
 | `src/messages/ipc.ts` | IPC 侧帧 schema（Java 薄壳 ↔ Node 子进程内部通道），语义见 [IPC 内部通道](../protocol/ipc.md) |
 | `src/fixtures.ts` | 金样本契约校验纯函数 `validateFixture`（元 schema + 四层一致性规则） |
 | `src/index.ts` | 聚合导出面（帧 schema 与类型、聚合 union、版本常量、fixtures 校验器） |
