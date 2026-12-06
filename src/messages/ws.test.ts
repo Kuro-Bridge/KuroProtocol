@@ -443,6 +443,72 @@ describe("WS 侧 v0.3.0 请求族（Peer→Server）", () => {
         ).toBe(false);
     });
 
+    it("command_result 长输出分段：支持 chunkIndex + isFinal + 可选 totalChunks，校验不一致元数据", () => {
+        const firstChunk = commandResultFrame.safeParse({
+            header: { type: "command_result", id: UUID },
+            body: {
+                ok: true,
+                output: ["line-1", "line-2"],
+                chunkIndex: 0,
+                totalChunks: 2,
+                isFinal: false,
+            },
+        });
+        expect(firstChunk.success).toBe(true);
+        const finalChunk = commandResultFrame.safeParse({
+            header: { type: "command_result", id: UUID },
+            body: {
+                ok: true,
+                output: ["line-3"],
+                chunkIndex: 1,
+                totalChunks: 2,
+                isFinal: true,
+            },
+        });
+        expect(finalChunk.success).toBe(true);
+        // totalChunks 可选（流式未知总片数场景）
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, output: ["part"], chunkIndex: 0, isFinal: false },
+            }).success,
+        ).toBe(true);
+        // 仅提供 chunkIndex 缺少 isFinal → 拒绝
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, output: ["part"], chunkIndex: 0 },
+            }).success,
+        ).toBe(false);
+        // 仅提供 isFinal 缺少 chunkIndex → 拒绝
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, output: ["part"], isFinal: true },
+            }).success,
+        ).toBe(false);
+        // chunkIndex >= totalChunks → 拒绝
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, output: ["part"], chunkIndex: 2, totalChunks: 2, isFinal: true },
+            }).success,
+        ).toBe(false);
+        // 负数 chunkIndex 或 totalChunks <= 0 → 拒绝
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, output: ["part"], chunkIndex: -1, isFinal: false },
+            }).success,
+        ).toBe(false);
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, output: ["part"], chunkIndex: 0, totalChunks: 0, isFinal: true },
+            }).success,
+        ).toBe(false);
+    });
+
     it("query_result：ok 体携带任意 data，error 体要求非空 error", () => {
         expect(
             queryResultFrame.safeParse({

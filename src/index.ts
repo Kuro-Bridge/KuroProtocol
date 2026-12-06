@@ -125,6 +125,7 @@ export type {
     StatusBody,
     StatusFrame,
     SystemBroadcastBody,
+    WsCommandResultBody,
 } from "./messages/ws.js";
 // ---- WS 侧消息 ----
 export {
@@ -151,6 +152,7 @@ export {
     serverSwitchFrame,
     statusFrame,
     WS_INBOUND_TYPES,
+    wsCommandResultBodySchema,
     wsInboundFrame,
     wsOutboundFrame,
 } from "./messages/ws.js";

@@ -14,6 +14,9 @@ import chatGameToPlatform from "../fixtures/v0.4/frames/chat-game-to-platform.js
 import chatPlatformToServer from "../fixtures/v0.4/frames/chat-platform-to-server.json" with {
     type: "json",
 };
+import commandResultChunked from "../fixtures/v0.4/frames/command-result-chunked.json" with {
+    type: "json",
+};
 import commandResultForbidden from "../fixtures/v0.4/frames/command-result-forbidden.json" with {
     type: "json",
 };
@@ -59,6 +62,7 @@ const rawFixtures: unknown[] = [
     chatGameToPlatform,
     chatPlatformToServer,
     commandRoundtrip,
+    commandResultChunked,
     commandResultForbidden,
     queryRoundtrip,
     heartbeatPingPong,

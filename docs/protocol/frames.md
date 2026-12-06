@@ -41,6 +41,7 @@ id 规则总览：`hello`/`ping`/`command`/`query` 是请求（id 必填）；`h
 - 长命令（如 `whitelist add`）可能数秒才回——请求-响应按 id 异步关联，不要同步阻塞假设立即
   返回；服务端 IPC 超时 10s，超时回 `{ok:false, error:"..."}`。
 - 命令输出行（若有）在 ok 分支的 `output: string[]`（可能缺省 = 无输出）。
+- **长输出分段回传**：当输出超过服务端配置阈值时，服务端可复用同一请求 `id` 连续发送多帧 `command_result`，ok 分支附带 `chunkIndex`（0-based 非负整数）、`isFinal`（布尔，最后一片为 `true`，其余为 `false`）及可选 `totalChunks`（正整数且 `chunkIndex < totalChunks`）。短输出仍单帧返回且省略这三个字段，完全向后兼容。
 
 ### query 响应细节
 
@@ -69,7 +70,7 @@ id 规则总览：`hello`/`ping`/`command`/`query` 是请求（id 必填）；`h
 | `server_start` | 事件 | `serverId`?: string、`serverName`?: string、`timestamp`?: int（≥0） | 服务器启动就绪通知。**无 channel**（全服生命周期事件） |
 | `server_stop` | 事件 | `serverId`?: string、`serverName`?: string、`timestamp`?: int（≥0） | 服务器即将关闭通知（在发 WS close 帧前广播）。**无 channel**（全服生命周期事件） |
 | `bindings_updated` | 事件 | `channelBindings`: string[] | 绑定表变更推送——**变更后完整列表**（非增量） |
-| `command_result` | 响应（同 command id） | ok：`{ok:true, output?: string[]}`；error：`{ok:false, error}` | 命令执行结果；`output` 缺省 = 无输出 |
+| `command_result` | 响应（同 command id） | ok：`{ok:true, output?: string[], chunkIndex?: int, totalChunks?: int, isFinal?: boolean}`；error：`{ok:false, error}` | 命令执行结果；`output` 缺省 = 无输出；长输出可按同 id 分片流式回传（`chunkIndex` 与 `isFinal` 成对出现） |
 | `query_result` | 响应（同 query id） | ok：`{ok:true, data}`；error：`{ok:false, error}` | `data` 形状由请求 `kind` 决定（见上） |
 
 **fan-out 语义与多服标识**：`chat`/`join`/`leave`/`death`/`advancement`/`kick`/`ban`/`broadcast`/`server_switch` 服务端按绑定频道逐频道发**一帧一频道**

@@ -1,0 +1,47 @@
+{
+    "name": "frames-command-result-chunked",
+    "note": "长命令输出流式分段回传：同一 command 请求 id 对应多帧 command_result，ok 分支携带 chunkIndex（0-based）、isFinal（false→true）及可选 totalChunks；短输出仍可直接单帧返回（省略三字段），完全向后兼容旧对端。",
+    "source": "Protocol src/messages/ws.ts wsCommandResultBodySchema + docs/protocol/frames.md command_result 分段规范",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "command", "id": "c0ffee00-0000-4000-8000-000000000099" },
+                "body": {
+                    "command": "help",
+                    "source": { "channel": "114514", "userId": "10001" }
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000099" },
+                "body": {
+                    "ok": true,
+                    "output": ["--- Help (1/2) ---", "/list - list players"],
+                    "chunkIndex": 0,
+                    "totalChunks": 2,
+                    "isFinal": false
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000099" },
+                "body": {
+                    "ok": true,
+                    "output": ["--- Help (2/2) ---", "/tps - show tps"],
+                    "chunkIndex": 1,
+                    "totalChunks": 2,
+                    "isFinal": true
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

@@ -17,7 +17,7 @@
  */
 import { z } from "zod";
 
-import { commandResultBodySchema, eventFrameSchema, requestFrameSchema } from "../frame.js";
+import { eventFrameSchema, requestFrameSchema } from "../frame.js";
 
 // ---- Peer → Server ----
 
@@ -196,8 +196,65 @@ export const bindingsUpdatedFrame = eventFrameSchema("bindings_updated", binding
 export type BindingsUpdatedBody = z.infer<typeof bindingsUpdatedBodySchema>;
 export type BindingsUpdatedFrame = z.infer<typeof bindingsUpdatedFrame>;
 
-/** 群指令的执行结果（响应，同 id；body 与 IPC execute_command_result 共用命令结果体） */
-export const commandResultFrame = requestFrameSchema("command_result", commandResultBodySchema);
+const commandResultOkBodySchema = z
+    .object({
+        ok: z.literal(true),
+        /** 命令输出行数组（无输出时缺省） */
+        output: z.array(z.string()).optional(),
+        /** 长输出分段序号（0-based，与 isFinal 成对出现；短输出单帧返回时省略） */
+        chunkIndex: z.number().int().nonnegative().optional(),
+        /** 长输出总分片数（可选，>= 1；提供时须满足 chunkIndex < totalChunks） */
+        totalChunks: z.number().int().positive().optional(),
+        /** 是否为最后一片（与 chunkIndex 成对出现：false 表示后续仍有同 id 分片，true 表示流结束） */
+        isFinal: z.boolean().optional(),
+    })
+    .superRefine((body, ctx) => {
+        const hasChunkIndex = body.chunkIndex !== undefined;
+        const hasIsFinal = body.isFinal !== undefined;
+        const hasTotalChunks = body.totalChunks !== undefined;
+        if (hasChunkIndex || hasIsFinal || hasTotalChunks) {
+            if (!hasChunkIndex) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["chunkIndex"],
+                    message: "分段 command_result 必须提供 chunkIndex",
+                });
+            }
+            if (!hasIsFinal) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["isFinal"],
+                    message: "分段 command_result 必须提供 isFinal",
+                });
+            }
+            if (
+                body.chunkIndex !== undefined &&
+                body.totalChunks !== undefined &&
+                body.chunkIndex >= body.totalChunks
+            ) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["chunkIndex"],
+                    message: "chunkIndex 必须小于 totalChunks",
+                });
+            }
+        }
+    });
+
+const commandResultErrorBodySchema = z.object({
+    ok: z.literal(false),
+    error: z.string().min(1),
+});
+
+/** WS 侧命令执行结果体（支持短输出单帧与长输出按同 id 流式分段回传，向后兼容 commandResultBodySchema） */
+export const wsCommandResultBodySchema = z.union([
+    commandResultOkBodySchema,
+    commandResultErrorBodySchema,
+]);
+export type WsCommandResultBody = z.infer<typeof wsCommandResultBodySchema>;
+
+/** 群指令的执行结果（响应，同 id；短输出单帧返回，长输出可带 chunkIndex/isFinal/totalChunks 分段回传） */
+export const commandResultFrame = requestFrameSchema("command_result", wsCommandResultBodySchema);
 export type CommandResultFrame = z.infer<typeof commandResultFrame>;
 
 const queryResultBodySchema = z.union([
