@@ -35,7 +35,7 @@
 # 前置（均为仓库 / npm 侧设置，非代码；逐条见 docs/guides/release.md §3）：
 #   1. Settings → Environments 建 `release`，勾 Required reviewers、关闭管理员 bypass、
 #      Deployment branches 限制为 main。名字必须与 npm 信任配置的 environment claim 严格同名。
-#   2. npm 侧该包的信任配置：repository=Kuro-Bridge/KuroProtocol、workflow=release.yml、
+#   2. npm 侧该包的信任配置：repository=Kuro-Bridge/Protocol、workflow=release.yml、
 #      environment=release、权限只含 publish。**逐包配置**；建成后 2 天内必须完成首发。
 #   3. ruleset 保护 main 与 `v*` tag（禁删除 / 禁非快进），发布件与 git 历史才一致。
 

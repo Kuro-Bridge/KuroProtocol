@@ -8,7 +8,7 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/Kuro-Bridge/KuroProtocol.git"
+        "url": "git+https://github.com/Kuro-Bridge/Protocol.git"
     },
     "files": [
         "dist",

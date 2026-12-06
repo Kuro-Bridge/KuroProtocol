@@ -99,7 +99,7 @@ PowerShell 里是保留操作符）。
 
 ```powershell
 npm login
-npm trust github "@kuro-bridge/protocol" --file release.yml --repo Kuro-Bridge/KuroProtocol --environment release --allow-publish --yes
+npm trust github "@kuro-bridge/protocol" --file release.yml --repo Kuro-Bridge/Protocol --environment release --allow-publish --yes
 
 # 核对：应看到 file / repo / env / 仅 publish 权限
 npm trust list "@kuro-bridge/protocol"
