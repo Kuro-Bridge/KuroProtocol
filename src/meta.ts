@@ -16,12 +16,25 @@ export const PROTOCOL_NAME = "kurobridge-ws" as const;
  * （bin 切 TS 源码分发 / 补 repository 元数据 / 发布链改 OIDC，线协议零变更）；v0.5.0
  * 增 server_start/server_stop 生命周期事件、status.players / query players、
  * advancement/kick/ban/broadcast/server_switch 出站事件、全出站事件多服标识
- * serverId/serverName，以及 command_result 长输出流式分段回传）
+ * serverId/serverName，以及 command_result 长输出流式分段回传；1.0.0 正式定稿：
+ * 增握手能力协商 capabilities / KNOWN_CAPABILITIES、结构化错误模型 ERROR_CODES /
+ * errorBodySchema（hello_ack 失败体 reason → error + 可选 code）、统一事件信封
+ * eventEnvelopeFields（全 13 个出站事件携带可选 serverId/serverName/timestamp）、
+ * 玩家事件 playerUuid、death/player_death 字段对齐 playerName、query_result 按 kind
+ * 判别联合体，以及 IPC status 复用 statusSnapshotSchema 支持可选 players）
  */
-export const PROTOCOL_VERSION = "0.5.0" as const;
+export const PROTOCOL_VERSION = "1.0.0" as const;
 
-/** WS 子协议（ADR-003：大版本，握手期拒绝不兼容对端） */
+/** WS 子协议（ADR-003：大版本，保持 .v1，0.x 视为 v1 预发布；未来 2.0.0 升 .v2） */
 export const WS_SUBPROTOCOL = "kurobridge-ws.v1" as const;
+
+/** 已知握手能力标识表（1.0.0：hello / hello_ack 能力协商） */
+export const KNOWN_CAPABILITIES = {
+    /** 支持 command_result 长输出按同 id 分段流式回传 */
+    COMMAND_STREAMING: "command_streaming",
+} as const;
+
+export type KnownCapability = (typeof KNOWN_CAPABILITIES)[keyof typeof KNOWN_CAPABILITIES];
 
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
 

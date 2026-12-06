@@ -1,0 +1,91 @@
+{
+    "name": "frames-extended-events",
+    "note": "扩展事件五联样本（1.0.0，服务端→对端事件帧，无 id）：advancement / kick / ban / broadcast / server_switch，玩家事件携带可选 playerUuid（含无连字符 UUID 与 Floodgate UUID 示例），全部携带统一事件信封 [ENV]（serverId / serverName / timestamp）。",
+    "source": "Protocol src/messages/ws.ts (advancementFrame / kickFrame / banFrame / broadcastFrame / serverSwitchFrame)",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "advancement" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Steve",
+                    "playerUuid": "123e4567-e89b-42d3-a456-426614174000",
+                    "advancementKey": "minecraft:story/mine_diamond",
+                    "title": "Diamonds!",
+                    "frameType": "task",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000010000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "kick" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Griefer",
+                    "playerUuid": "069a79f444e93726a5befca90e38aaf5",
+                    "reason": "AFK timeout",
+                    "operator": "Console",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000011000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "ban" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Cheater",
+                    "playerUuid": "00000000-0000-0000-0009-01f123456789",
+                    "reason": "Unfair advantage",
+                    "operator": "Admin",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000012000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "broadcast" },
+                "body": {
+                    "channel": "114514",
+                    "content": "TPS 过低告警：当前 12.5",
+                    "source": "tps_monitor",
+                    "level": "warn",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000013000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "server_switch" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Alex",
+                    "playerUuid": "069a79f4-44e9-3726-a5be-fca90e38aaf5",
+                    "fromServer": "lobby",
+                    "toServer": "survival",
+                    "serverId": "proxy-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000014000
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

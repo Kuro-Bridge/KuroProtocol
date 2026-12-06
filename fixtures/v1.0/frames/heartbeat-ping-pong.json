@@ -1,0 +1,25 @@
+{
+    "name": "frames-heartbeat-ping-pong",
+    "note": "业务心跳（ping / pong）：对端周期发 ping（请求帧，id 必填 UUID），服务端同 id 回 pong、body.timestamp 原样回显（非负整数毫秒时间戳）。",
+    "source": "Protocol src/messages/ws.ts (pingFrame / pongFrame) + docs/protocol/lifecycle.md",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "ping", "id": "a1b2c3d4-1111-4222-8333-444455556666" },
+                "body": { "timestamp": 1760000000000 }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "pong", "id": "a1b2c3d4-1111-4222-8333-444455556666" },
+                "body": { "timestamp": 1760000000000 }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

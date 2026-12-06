@@ -1,0 +1,36 @@
+{
+    "name": "tolerance-known-type-invalid-body",
+    "note": "两段式解析第二段拒绝·静默丢弃分支：已知 type 但属「事件帧」或「缺 id 帧」（chat content 为空串、事件帧 chat 错误携带 id、请求帧 command 缺少 id）→ warn 丢弃、不回执、不断连（无有效请求 id 或属事件，不能回 _result）。",
+    "source": "Protocol src/frame.ts (eventFrameSchema / requestFrameSchema) + docs/protocol/frames.md 两段式解析规范",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "chat" },
+                "body": { "channel": "114514", "sender": "群友A", "content": "" }
+            }
+        },
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "chat", "id": "123e4567-e89b-12d3-a456-426614174000" },
+                "body": { "channel": "114514", "sender": "群友A", "content": "大家好" }
+            }
+        },
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "command" },
+                "body": {
+                    "command": "whitelist list",
+                    "source": { "channel": "114514", "userId": "10001" }
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "reject",
+        "reject": { "stage": "dispatch" },
+        "behavior": { "reply": null, "close": null }
+    }
+}

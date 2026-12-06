@@ -1,0 +1,29 @@
+{
+    "name": "tolerance-known-request-invalid-params",
+    "note": "两段式解析第二段拒绝·参数校验失败回执分支：已握手状态下，非 hello 且 header 含合法 UUID id 的已知请求帧（如未来 1.1 新增 query { kind: \"worlds\" } 或 command 空命令行）body 校验失败 → SHOULD 回同 id 的 <type>_result { ok: false, error, code: \"INVALID_PARAMS\" } 而不应静默丢弃，避免请求方死等超时（对应的合法 query_result INVALID_PARAMS 帧形见 frames/query-result-invalid-params.json；因 validateFixture 单阶段约束，本 reject 样本只含被拒入站帧）。",
+    "source": "Protocol src/frame.ts (ERROR_CODES.INVALID_PARAMS) + docs/protocol/frames.md 两段式解析规范 + docs/protocol/versioning.md",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "query", "id": "c0ffee00-0000-4000-8000-000000000010" },
+                "body": { "kind": "worlds" }
+            }
+        },
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "command", "id": "c0ffee00-0000-4000-8000-000000000011" },
+                "body": {
+                    "command": "",
+                    "source": { "channel": "114514", "userId": "10001" }
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "reject",
+        "reject": { "stage": "dispatch" },
+        "behavior": { "reply": null, "close": null }
+    }
+}

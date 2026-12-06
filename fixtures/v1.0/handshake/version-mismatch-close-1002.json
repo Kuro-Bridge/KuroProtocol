@@ -1,0 +1,37 @@
+{
+    "name": "handshake-version-mismatch-close-1002",
+    "note": "版本协商失败（第 4 步，先于 token 鉴权）：0.5.0 对端连入 1.0.0 服务端，isProtocolVersionCompatible(\"0.5.0\", \"1.0.0\") 为 false → 同 id 回 hello_ack { ok: false, error, code: \"PROTOCOL_VERSION_MISMATCH\" } 并立即 close 1002。close 1002 是权威停止重连信号。",
+    "source": "Protocol src/meta.ts (isProtocolVersionCompatible) + src/frame.ts (ERROR_CODES.PROTOCOL_VERSION_MISMATCH) + docs/protocol/lifecycle.md 握手 5 步校验顺序",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "hello", "id": "123e4567-e89b-12d3-a456-426614174000" },
+                "body": {
+                    "peerId": "peer-1",
+                    "platform": "stub",
+                    "version": "0.5.0",
+                    "protocolVersion": "0.5.0"
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "hello_ack", "id": "123e4567-e89b-12d3-a456-426614174000" },
+                "body": {
+                    "ok": false,
+                    "error": "protocol version mismatch: peer=0.5.0",
+                    "code": "PROTOCOL_VERSION_MISMATCH"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": {
+            "reply": "frames[1]",
+            "close": { "code": 1002, "reason": "protocol version mismatch: peer=0.5.0" }
+        }
+    }
+}

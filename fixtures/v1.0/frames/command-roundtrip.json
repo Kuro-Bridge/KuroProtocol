@@ -1,0 +1,28 @@
+{
+    "name": "frames-command-roundtrip",
+    "note": "群指令单帧请求-响应（UUID id 关联）：command 为请求帧（command 不含前导斜杠），服务端同 id 回单帧 command_result（省略 chunkIndex/totalChunks/isFinal，适用于短输出或未协商 command_streaming 的连接）。",
+    "source": "Protocol src/messages/ws.ts (commandFrame / commandResultFrame) + docs/protocol/frames.md",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "command", "id": "c0ffee00-0000-4000-8000-000000000001" },
+                "body": {
+                    "command": "whitelist list",
+                    "source": { "channel": "114514", "userId": "10001" }
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000001" },
+                "body": { "ok": true, "output": ["There are 1 whitelisted player(s): Steve"] }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

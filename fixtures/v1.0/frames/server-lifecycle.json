@@ -1,0 +1,33 @@
+{
+    "name": "frames-server-lifecycle",
+    "note": "服务器生命周期事件样本（1.0.0，服务端→对端事件帧，无 id、无 channel）：server_start / server_stop 携带统一事件信封 [ENV]（serverId / serverName / timestamp）。",
+    "source": "Protocol src/messages/ws.ts (serverStartFrame / serverStopFrame)",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "server_start" },
+                "body": {
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000000000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "server_stop" },
+                "body": {
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760003600000
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

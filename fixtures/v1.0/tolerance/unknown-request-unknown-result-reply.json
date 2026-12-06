@@ -1,0 +1,30 @@
+{
+    "name": "tolerance-unknown-request-unknown-result-reply",
+    "note": "未知帧容忍·请求分支（1.0.0 结构化 error + code）：已握手阶段收到未知请求帧（type 不在 WS_INBOUND_TYPES 且不以 _result 结尾、header 带合法 UUID id）→ 服务端回同 id 的 <type>_result { ok: false, error: \"unknown frame type\", code: \"UNKNOWN_FRAME_TYPE\" }，不断连。（注：握手完成前非 hello 帧直接静默丢弃、不回执。）",
+    "source": "Protocol src/frame.ts (ERROR_CODES.UNKNOWN_FRAME_TYPE) + docs/protocol/frames.md 未知帧容忍规范",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "stub_unknown", "id": "123e4567-e89b-12d3-a456-426614174000" },
+                "body": { "any": 1 }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "stub_unknown_result", "id": "123e4567-e89b-12d3-a456-426614174000" },
+                "body": {
+                    "ok": false,
+                    "error": "unknown frame type",
+                    "code": "UNKNOWN_FRAME_TYPE"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "reject",
+        "reject": { "stage": "dispatch" },
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "name": "tolerance-unknown-event-ignored",
+    "note": "未知帧容忍·事件分支：type 不在已知清单且无 id（事件形态）→ 忽略并记 debug 日志，不回执、不断连。wire 骨架合法，dispatch 段因未知 type 拒绝。",
+    "source": "Protocol docs/protocol/frames.md 未知帧容忍规范",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "stub_unknown_event" },
+                "body": {}
+            }
+        }
+    ],
+    "expect": {
+        "schema": "reject",
+        "reject": { "stage": "dispatch" },
+        "behavior": { "reply": null, "close": null }
+    }
+}

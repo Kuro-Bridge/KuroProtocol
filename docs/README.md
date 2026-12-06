@@ -17,7 +17,7 @@ schema 冲突时以 schema 为准并回改文档（AGENTS.md 硬性约束）。
 ## 仓库地图
 
 - `src/` —— zod schema SSOT（`meta` / `frame` / `messages/ws` / `messages/ipc` / `fixtures` / `index`）
-- `fixtures/v0.4/` —— 16 份金样本 + `SHA256SUMS`，随 npm 包分发的物理契约
+- `fixtures/v1.0/` —— 25 份 1.0.0 金样本 + `SHA256SUMS`，随 npm 包分发的物理契约（`v0.4/`、`v0.5/` 为历史只读夹具）
 - `scripts/` —— 门禁脚本（金样本三方校验、版本锚、文档死链），盘点见 [scripts/readme.md](../scripts/readme.md)
 - `.github/workflows/` —— CI 门禁（`ci.yml`）与发布流水线（`release.yml`：prepare → publish（OIDC + environment 审批）→ tag）
 - 工作流与硬性约束见仓库根 [AGENTS.md](../AGENTS.md)

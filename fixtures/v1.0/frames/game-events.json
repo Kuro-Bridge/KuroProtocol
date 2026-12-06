@@ -1,0 +1,69 @@
+{
+    "name": "frames-game-events",
+    "note": "基础游戏事件四联样本（1.0.0）：join / leave / death（1.0.0 起统一使用 playerName）均支持可选 playerUuid 与统一事件信封 [ENV]（serverId / serverName / timestamp）；death.message 允许空串。status 无 channel（全服状态），支持可选 players 与 [ENV]。",
+    "source": "Protocol src/messages/ws.ts (joinFrame / leaveFrame / deathFrame / statusFrame) + src/messages/ws.test.ts",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "join" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Alex",
+                    "playerUuid": "069a79f4-44e9-3726-a5be-fca90e38aaf5",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000001000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "leave" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Steve",
+                    "playerUuid": "123e4567-e89b-42d3-a456-426614174000",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000002000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "death" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Steve",
+                    "playerUuid": "2535412345678901",
+                    "message": "Steve fell from a high place",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000003000
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "status" },
+                "body": {
+                    "tps": 20,
+                    "onlinePlayers": 2,
+                    "uptimeSeconds": 3600,
+                    "players": ["Alex", "Steve"],
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000004000
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

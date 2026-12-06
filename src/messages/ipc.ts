@@ -15,8 +15,10 @@ import { z } from "zod";
 import {
     commandResultBodySchema,
     eventFrameSchema,
+    playerUuidSchema,
     requestFrameSchema,
     resultBodySchema,
+    statusSnapshotSchema,
 } from "../frame.js";
 
 // ---- Node → Java ----
@@ -62,6 +64,8 @@ export type ExecuteCommandRequestFrame = z.infer<typeof executeCommandRequestFra
 
 const gameChatBodySchema = z.object({
     playerName: z.string().min(1),
+    /** 玩家唯一标识（可选，1.0.0 新增） */
+    playerUuid: playerUuidSchema.optional(),
     content: z.string().min(1),
 });
 
@@ -72,6 +76,8 @@ export type GameChatEventFrame = z.infer<typeof gameChatEventFrame>;
 
 const playerJoinEventBodySchema = z.object({
     playerName: z.string().min(1),
+    /** 玩家唯一标识（可选，1.0.0 新增） */
+    playerUuid: playerUuidSchema.optional(),
 });
 
 /** 玩家进服事件（PlayerJoinEvent 桥接；channel fan-out 是 Node 侧业务） */
@@ -81,6 +87,8 @@ export type PlayerJoinEventFrame = z.infer<typeof playerJoinEventFrame>;
 
 const playerQuitEventBodySchema = z.object({
     playerName: z.string().min(1),
+    /** 玩家唯一标识（可选，1.0.0 新增） */
+    playerUuid: playerUuidSchema.optional(),
 });
 
 /** 玩家退服事件（PlayerQuitEvent 桥接） */
@@ -89,8 +97,10 @@ export type PlayerQuitEventBody = z.infer<typeof playerQuitEventBodySchema>;
 export type PlayerQuitEventFrame = z.infer<typeof playerQuitEventFrame>;
 
 const playerDeathEventBodySchema = z.object({
-    /** 死亡玩家名（任务书原文命名；WS death 帧同名字段，与 join/leave 的 playerName 不一致已记录并照办） */
-    player: z.string().min(1),
+    /** 死亡玩家名（1.0.0 对齐为 playerName，与 game_chat / player_join / player_quit 一致） */
+    playerName: z.string().min(1),
+    /** 玩家唯一标识（可选，1.0.0 新增） */
+    playerUuid: playerUuidSchema.optional(),
     /**
      * 死亡消息文本（PlayerDeathEvent#deathMessage 的 plain 序列化；可为 null → Java 侧
      * 以空串兜底，故允许空串）
@@ -103,15 +113,9 @@ export const playerDeathEventFrame = eventFrameSchema("player_death", playerDeat
 export type PlayerDeathEventBody = z.infer<typeof playerDeathEventBodySchema>;
 export type PlayerDeathEventFrame = z.infer<typeof playerDeathEventFrame>;
 
-const statusEventBodySchema = z.object({
-    tps: z.number().nonnegative(),
-    onlinePlayers: z.number().int().nonnegative(),
-    uptimeSeconds: z.number().int().nonnegative(),
-});
-
-/** 服务器状态事件（Java 在 join/quit 时机推送，与 WS status body 同构） */
-export const statusEventFrame = eventFrameSchema("status", statusEventBodySchema);
-export type StatusEventBody = z.infer<typeof statusEventBodySchema>;
+/** 服务器状态事件（Java 在 join/quit 时机推送，直接复用 statusSnapshotSchema，支持可选 players） */
+export const statusEventFrame = eventFrameSchema("status", statusSnapshotSchema);
+export type StatusEventBody = z.infer<typeof statusSnapshotSchema>;
 export type StatusEventFrame = z.infer<typeof statusEventFrame>;
 
 const shutdownBodySchema = z.object({
@@ -133,7 +137,7 @@ export type BroadcastResultFrame = z.infer<typeof broadcastResultFrame>;
 
 /**
  * execute_command 的响应（v0.3.0：ok 分支增可选 output——命令输出行，由 Java 侧收集型
- * CommandSender 回传；空输出不产生字段。结果体与 WS command_result 共用）
+ * CommandSender 回传；空输出不产生字段；1.0.0 失败分支继承可选 code。结果体仅供 IPC 使用）
  */
 export const executeCommandResultFrame = requestFrameSchema(
     "execute_command_result",

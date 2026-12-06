@@ -1,0 +1,40 @@
+{
+    "name": "handshake-hello-success",
+    "note": "1.0.0 单程握手成功：WS 升级（子协议 kurobridge-ws.v1）后对端 10s 内发 hello（id 必填 UUID），携带 capabilities: [\"command_streaming\"]；服务端主版本校验（1 === 1）与 token 鉴权通过后，同 id 回 hello_ack ok——携带服务端身份、channelBindings 完整快照及交集协商后的 capabilities: [\"command_streaming\"]。",
+    "source": "Protocol src/messages/ws.ts (helloFrame / helloAckFrame / capabilitiesSchema) + docs/protocol/lifecycle.md 1.0.0 握手与能力协商规范",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "hello", "id": "3f9d2c1e-8b4a-4c3e-9a2d-7f1e5b6c8d90" },
+                "body": {
+                    "peerId": "napuketto-01",
+                    "platform": "napukettoqq",
+                    "version": "1.0.0",
+                    "protocolVersion": "1.0.0",
+                    "token": "s3cret",
+                    "client": "napukettoqq/1.0",
+                    "capabilities": ["command_streaming"]
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "hello_ack", "id": "3f9d2c1e-8b4a-4c3e-9a2d-7f1e5b6c8d90" },
+                "body": {
+                    "ok": true,
+                    "serverId": "srv-1",
+                    "version": "1.0.0",
+                    "protocolVersion": "1.0.0",
+                    "channelBindings": ["114514", "1919810"],
+                    "capabilities": ["command_streaming"]
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

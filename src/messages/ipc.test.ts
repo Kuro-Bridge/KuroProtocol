@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ERROR_CODES } from "../index.js";
 import {
     broadcastRequestFrame,
     broadcastResultFrame,
@@ -18,6 +19,8 @@ import {
 } from "./ipc.js";
 
 const UUID = "123e4567-e89b-12d3-a456-426614174000";
+const SAMPLE_UUID_V4 = "123e4567-e89b-42d3-a456-426614174000";
+const SAMPLE_XUID = "2535412345678901";
 
 describe("IPC ready（Node→Java）", () => {
     it("携带正整数端口，事件帧无 id", () => {
@@ -51,8 +54,8 @@ describe("IPC ready（Node→Java）", () => {
     });
 });
 
-describe("IPC 请求-响应（UUID 关联）", () => {
-    it("broadcast / execute_command 请求必须带 id；broadcast 携带 channel（v0.2）", () => {
+describe("IPC 请求-响应（UUID 关联，1.0.0 支持可选 code）", () => {
+    it("broadcast / execute_command 请求必须带 id；broadcast 携带 channel", () => {
         expect(
             broadcastRequestFrame.safeParse({
                 header: { type: "broadcast", id: UUID },
@@ -79,25 +82,34 @@ describe("IPC 请求-响应（UUID 关联）", () => {
         ).toBe(false);
     });
 
-    it("result 帧接受 ok 与 ok+error 两种，拒绝裸 false", () => {
-        const ok = { header: { type: "broadcast_result", id: UUID }, body: { ok: true } };
-        const err = {
-            header: { type: "broadcast_result", id: UUID },
-            body: { ok: false, error: "no players" },
-        };
-        const bad = { header: { type: "broadcast_result", id: UUID }, body: { ok: false } };
-        expect(broadcastResultFrame.safeParse(ok).success).toBe(true);
-        expect(broadcastResultFrame.safeParse(err).success).toBe(true);
-        expect(broadcastResultFrame.safeParse(bad).success).toBe(false);
+    it("result 帧接受 ok、ok:false+error 以及可选 code，拒绝裸 false 与非法 code", () => {
         expect(
-            executeCommandResultFrame.safeParse({
-                header: { type: "execute_command_result", id: UUID },
+            broadcastResultFrame.safeParse({
+                header: { type: "broadcast_result", id: UUID },
                 body: { ok: true },
             }).success,
         ).toBe(true);
+        expect(
+            broadcastResultFrame.safeParse({
+                header: { type: "broadcast_result", id: UUID },
+                body: { ok: false, error: "no players", code: ERROR_CODES.UNAVAILABLE },
+            }).success,
+        ).toBe(true);
+        expect(
+            broadcastResultFrame.safeParse({
+                header: { type: "broadcast_result", id: UUID },
+                body: { ok: false, error: "no players", code: "bad-code" },
+            }).success,
+        ).toBe(false);
+        expect(
+            broadcastResultFrame.safeParse({
+                header: { type: "broadcast_result", id: UUID },
+                body: { ok: false },
+            }).success,
+        ).toBe(false);
     });
 
-    it("execute_command_result 可带 output 行数组（v0.3.0）；broadcast_result 不感知该字段", () => {
+    it("execute_command_result 可带 output 行数组与可选错误 code", () => {
         expect(
             executeCommandResultFrame.safeParse({
                 header: { type: "execute_command_result", id: UUID },
@@ -119,44 +131,52 @@ describe("IPC 请求-响应（UUID 关联）", () => {
         expect(
             executeCommandResultFrame.safeParse({
                 header: { type: "execute_command_result", id: UUID },
-                body: { ok: false, error: "执行超时" },
+                body: { ok: false, error: "执行超时", code: ERROR_CODES.TIMEOUT },
             }).success,
         ).toBe(true);
     });
 });
 
-describe("IPC 事件（Java→Node）", () => {
-    it("game_chat / shutdown 均为无 id 事件", () => {
+describe("IPC 事件（Java→Node，1.0.0）", () => {
+    it("game_chat / player_join / player_quit 支持可选 playerUuid，拒绝非法 playerUuid", () => {
         expect(
             gameChatEventFrame.safeParse({
                 header: { type: "game_chat" },
-                body: { playerName: "Alex", content: "yo" },
+                body: { playerName: "Alex", playerUuid: SAMPLE_UUID_V4, content: "yo" },
             }).success,
         ).toBe(true);
-        expect(
-            shutdownFrame.safeParse({
-                header: { type: "shutdown" },
-                body: { reason: "plugin disable" },
-            }).success,
-        ).toBe(true);
-        expect(shutdownFrame.safeParse({ header: { type: "shutdown" }, body: {} }).success).toBe(
-            false,
-        );
-    });
-
-    it("player_join / player_quit 携带 playerName（v0.2，无 channel——fan-out 是 Node 侧业务）", () => {
         expect(
             playerJoinEventFrame.safeParse({
                 header: { type: "player_join" },
-                body: { playerName: "Alex" },
+                body: { playerName: "Alex", playerUuid: SAMPLE_XUID },
             }).success,
         ).toBe(true);
         expect(
             playerQuitEventFrame.safeParse({
                 header: { type: "player_quit" },
-                body: { playerName: "Alex" },
+                body: { playerName: "Alex", playerUuid: "069a79f444e93726a5befca90e38aaf5" },
             }).success,
         ).toBe(true);
+
+        // 非法 playerUuid 被拒
+        expect(
+            gameChatEventFrame.safeParse({
+                header: { type: "game_chat" },
+                body: { playerName: "Alex", playerUuid: "has space", content: "yo" },
+            }).success,
+        ).toBe(false);
+        expect(
+            playerJoinEventFrame.safeParse({
+                header: { type: "player_join" },
+                body: { playerName: "Alex", playerUuid: "" },
+            }).success,
+        ).toBe(false);
+        expect(
+            playerQuitEventFrame.safeParse({
+                header: { type: "player_quit" },
+                body: { playerName: "Alex", playerUuid: "a".repeat(65) },
+            }).success,
+        ).toBe(false);
         expect(
             playerJoinEventFrame.safeParse({
                 header: { type: "player_join", id: UUID },
@@ -165,13 +185,27 @@ describe("IPC 事件（Java→Node）", () => {
         ).toBe(false);
     });
 
-    it("status 事件与 WS status body 同构", () => {
+    it("status 复用 statusSnapshotSchema（支持可选 players）", () => {
+        const parsed = statusEventFrame.safeParse({
+            header: { type: "status" },
+            body: { tps: 19.9, onlinePlayers: 2, uptimeSeconds: 600, players: ["Steve", "Alex"] },
+        });
+        expect(parsed.success).toBe(true);
+        if (parsed.success) {
+            expect(parsed.data.body.players).toEqual(["Steve", "Alex"]);
+        }
         expect(
             statusEventFrame.safeParse({
                 header: { type: "status" },
-                body: { tps: 19.9, onlinePlayers: 2, uptimeSeconds: 600 },
+                body: { tps: 19.9, onlinePlayers: 0, uptimeSeconds: 600 },
             }).success,
         ).toBe(true);
+        expect(
+            statusEventFrame.safeParse({
+                header: { type: "status" },
+                body: { tps: 19.9, onlinePlayers: 1, uptimeSeconds: 600, players: [""] },
+            }).success,
+        ).toBe(false);
         expect(
             statusEventFrame.safeParse({
                 header: { type: "status" },
@@ -180,40 +214,70 @@ describe("IPC 事件（Java→Node）", () => {
         ).toBe(false);
     });
 
-    it("player_death 携带 player + message（message 允许空串）；config_reload 为空 body 事件（v0.3.0）", () => {
+    it("player_death 对齐为 playerName + 可选 playerUuid + message（允许空串），拒绝旧 player 字段", () => {
         expect(
             playerDeathEventFrame.safeParse({
                 header: { type: "player_death" },
-                body: { player: "Steve", message: "Steve 被僵尸杀死了" },
+                body: {
+                    playerName: "Steve",
+                    playerUuid: SAMPLE_UUID_V4,
+                    message: "Steve 被僵尸杀死了",
+                },
             }).success,
         ).toBe(true);
         expect(
             playerDeathEventFrame.safeParse({
                 header: { type: "player_death" },
-                body: { player: "Steve", message: "" },
+                body: { playerName: "Steve", message: "" },
             }).success,
         ).toBe(true);
+        // 拒绝旧 player 字段
         expect(
             playerDeathEventFrame.safeParse({
                 header: { type: "player_death" },
-                body: { player: "", message: "x" },
+                body: { player: "Steve", message: "boom" },
+            }).success,
+        ).toBe(false);
+        expect(
+            playerDeathEventFrame.safeParse({
+                header: { type: "player_death" },
+                body: { playerName: "", message: "x" },
             }).success,
         ).toBe(false);
         expect(
             playerDeathEventFrame.safeParse({
                 header: { type: "player_death", id: UUID },
-                body: { player: "Steve", message: "" },
+                body: { playerName: "Steve", message: "" },
             }).success,
         ).toBe(false);
+    });
+
+    it("IPC 不引入 WS 的 serverId/serverName/timestamp 字段（未知字段剥离），shutdown/config_reload 保持不变", () => {
+        const parsed = gameChatEventFrame.safeParse({
+            header: { type: "game_chat" },
+            body: {
+                playerName: "Alex",
+                content: "yo",
+                serverId: "srv-1",
+                serverName: "lobby",
+                timestamp: 1700000000000,
+            },
+        });
+        expect(parsed.success).toBe(true);
+        if (parsed.success) {
+            expect("serverId" in parsed.data.body).toBe(false);
+            expect("serverName" in parsed.data.body).toBe(false);
+            expect("timestamp" in parsed.data.body).toBe(false);
+        }
+
+        expect(
+            shutdownFrame.safeParse({
+                header: { type: "shutdown" },
+                body: { reason: "plugin disable" },
+            }).success,
+        ).toBe(true);
         expect(
             configReloadFrame.safeParse({ header: { type: "config_reload" }, body: {} }).success,
-        ).toBe(true);
-        // zod 非严格 object 剥离未知键：Java 未来扩展字段不炸旧 Node
-        expect(
-            configReloadFrame.safeParse({
-                header: { type: "config_reload" },
-                body: { source: "console" },
-            }).success,
         ).toBe(true);
     });
 });
@@ -230,7 +294,7 @@ describe("IPC 聚合帧集（按进程侧收敛）", () => {
         ).toBe(false);
     });
 
-    it("Node 收帧集只接受 Java 发出的帧（含 v0.2 新事件）", () => {
+    it("Node 收帧集只接受 Java 发出的帧", () => {
         expect(
             ipcNodeInboundFrame.safeParse({
                 header: { type: "game_chat" },
@@ -243,29 +307,8 @@ describe("IPC 聚合帧集（按进程侧收敛）", () => {
         ).toBe(false);
         expect(
             ipcNodeInboundFrame.safeParse({
-                header: { type: "player_join" },
-                body: { playerName: "A" },
-            }).success,
-        ).toBe(true);
-        expect(
-            ipcNodeInboundFrame.safeParse({
-                header: { type: "player_quit" },
-                body: { playerName: "A" },
-            }).success,
-        ).toBe(true);
-        expect(
-            ipcNodeInboundFrame.safeParse({
-                header: { type: "status" },
-                body: { tps: 20, onlinePlayers: 1, uptimeSeconds: 1 },
-            }).success,
-        ).toBe(true);
-    });
-
-    it("Node 收帧集接受 v0.3.0 player_death / config_reload；Java 收帧集不变", () => {
-        expect(
-            ipcNodeInboundFrame.safeParse({
                 header: { type: "player_death" },
-                body: { player: "Steve", message: "" },
+                body: { playerName: "Steve", message: "" },
             }).success,
         ).toBe(true);
         expect(

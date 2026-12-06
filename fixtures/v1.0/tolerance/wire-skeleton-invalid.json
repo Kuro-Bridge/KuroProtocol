@@ -1,0 +1,32 @@
+{
+    "name": "tolerance-wire-skeleton-invalid",
+    "note": "两段式解析第一段拒绝样本（ADR-026）：wireFrameSchema 只验线格式骨架——header.type 必须 snake_case、id 存在时必须 UUID、header 必填。三帧分别在 type 大小写、id 非 UUID、缺 header 处失败。行为：骨架失败 warn 丢弃、不回执、不断连（但入帧仍重置服务端空闲计时）。",
+    "source": "Protocol src/frame.ts (wireFrameSchema) + src/index.test.ts wireFrameSchema 反例",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "Hello" },
+                "body": { "channel": "114514" }
+            }
+        },
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "chat", "id": "not-a-uuid" },
+                "body": { "channel": "114514" }
+            }
+        },
+        {
+            "dir": "peer->server",
+            "frame": {
+                "body": { "channel": "114514" }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "reject",
+        "reject": { "stage": "wire" },
+        "behavior": { "reply": null, "close": null }
+    }
+}

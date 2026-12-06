@@ -1,0 +1,44 @@
+{
+    "name": "frames-command-result-stream-abort",
+    "note": "command_result 分段流中途异常终结：已发出 chunkIndex=0（isFinal:false）后，若服务端/执行器中途发生内部异常，可直接发同 id 错误帧 { ok: false, error, code: \"INTERNAL_ERROR\" } 立即终结该流；消费端释放缓冲并将该命令判定为失败，后续同 id 冗余帧丢弃。",
+    "source": "Protocol src/frame.ts (ERROR_CODES.INTERNAL_ERROR) + src/messages/ws.ts + docs/protocol/frames.md 分段流式状态机规范",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "command", "id": "c0ffee00-0000-4000-8000-000000000102" },
+                "body": {
+                    "command": "spark profiler --stop",
+                    "source": { "channel": "114514", "userId": "10001" }
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000102" },
+                "body": {
+                    "ok": true,
+                    "output": ["Stopping profiler..."],
+                    "chunkIndex": 0,
+                    "isFinal": false
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000102" },
+                "body": {
+                    "ok": false,
+                    "error": "command execution aborted unexpectedly",
+                    "code": "INTERNAL_ERROR"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

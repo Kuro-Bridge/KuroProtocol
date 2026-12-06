@@ -1,0 +1,22 @@
+{
+    "name": "frames-query-result-invalid-params",
+    "note": "query_result 参数校验失败样本（1.0.0）：非 hello 且含合法 UUID id 的已知请求帧（如未来 1.1 新增 query { kind: \"worlds\" }）在 1.0.0 服务端 body 校验失败时，回同 id 的 query_result { ok: false, error, code: \"INVALID_PARAMS\" }（对应被拒请求帧见 tolerance/known-request-invalid-params.json）。",
+    "source": "Protocol src/frame.ts (ERROR_CODES.INVALID_PARAMS) + docs/protocol/frames.md 两段式解析规范",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "query_result", "id": "c0ffee00-0000-4000-8000-000000000010" },
+                "body": {
+                    "ok": false,
+                    "error": "invalid params: unsupported query kind \"worlds\"",
+                    "code": "INVALID_PARAMS"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

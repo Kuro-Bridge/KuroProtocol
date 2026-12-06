@@ -1,0 +1,26 @@
+{
+    "name": "frames-chat-game-to-platform",
+    "note": "游戏聊天（服务端→平台方向，1.0.0）：事件帧无 id，body 携带 playerName、可选 playerUuid 与统一事件信封字段（serverId / serverName / timestamp）。fan-out 语义：服务端按绑定频道一频道一帧。",
+    "source": "Protocol src/messages/ws.ts (gameChatFrame) + docs/protocol/frames.md",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "chat" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Steve",
+                    "playerUuid": "123e4567-e89b-42d3-a456-426614174000",
+                    "content": "大家好",
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000000000
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

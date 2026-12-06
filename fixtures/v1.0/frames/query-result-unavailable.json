@@ -1,0 +1,29 @@
+{
+    "name": "frames-query-result-unavailable",
+    "note": "query_result 不可用错误样本（1.0.0）：服务端尚无状态快照缓存时，query(kind=\"status\") 回 { ok: false, error: \"no status yet\", code: \"UNAVAILABLE\" }。",
+    "source": "Protocol src/frame.ts (ERROR_CODES.UNAVAILABLE) + src/messages/ws.test.ts",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "query", "id": "c0ffee00-0000-4000-8000-000000000006" },
+                "body": { "kind": "status" }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "query_result", "id": "c0ffee00-0000-4000-8000-000000000006" },
+                "body": {
+                    "ok": false,
+                    "error": "no status yet",
+                    "code": "UNAVAILABLE"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

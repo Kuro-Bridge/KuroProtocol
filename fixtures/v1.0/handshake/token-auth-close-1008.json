@@ -1,0 +1,37 @@
+{
+    "name": "handshake-token-auth-close-1008",
+    "note": "token 鉴权失败（第 5 步，后于版本协商）：服务端配置非空 token 时，hello 缺失 token 或 token 值不匹配 → 同 id 回 hello_ack { ok: false, error: \"auth failed\", code: \"AUTH_FAILED\" } 并 close 1008。close 1008 是权威停止重连信号；1.0.0 起 hello.token 若传递不得为空串。",
+    "source": "Protocol src/frame.ts (ERROR_CODES.AUTH_FAILED) + src/messages/ws.ts (helloBodySchema / helloAckFrame) + docs/protocol/lifecycle.md",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "hello", "id": "123e4567-e89b-12d3-a456-426614174000" },
+                "body": {
+                    "peerId": "peer-2",
+                    "platform": "stub",
+                    "version": "1.0.0",
+                    "protocolVersion": "1.0.0"
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "hello_ack", "id": "123e4567-e89b-12d3-a456-426614174000" },
+                "body": {
+                    "ok": false,
+                    "error": "auth failed",
+                    "code": "AUTH_FAILED"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": {
+            "reply": "frames[1]",
+            "close": { "code": 1008, "reason": "auth failed" }
+        }
+    }
+}

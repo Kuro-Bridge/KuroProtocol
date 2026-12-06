@@ -1,0 +1,23 @@
+{
+    "name": "frames-bindings-updated",
+    "note": "绑定变更推送（1.0.0）：服务端配置变更导致绑定集合变化时，向已握手对端推送 bindings_updated——channelBindings 为变更后完整列表（非增量），并携带统一事件信封 [ENV]（serverId / serverName / timestamp）。",
+    "source": "Protocol src/messages/ws.ts (bindingsUpdatedFrame) + src/messages/ws.test.ts",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "bindings_updated" },
+                "body": {
+                    "channelBindings": ["114514", "1919810", "233333"],
+                    "serverId": "survival-1",
+                    "serverName": "survival",
+                    "timestamp": 1760000200000
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

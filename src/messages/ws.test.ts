@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { ERROR_CODES, KNOWN_CAPABILITIES } from "../index.js";
 import {
     advancementFrame,
     banFrame,
     bindingsUpdatedFrame,
     broadcastFrame,
+    capabilitiesSchema,
+    capabilitySchema,
     commandFrame,
     commandResultFrame,
     deathFrame,
@@ -17,126 +20,97 @@ import {
     pingFrame,
     platformChatFrame,
     pongFrame,
+    type QueryResultBody,
     queryFrame,
+    queryResultBodySchema,
     queryResultFrame,
     serverStartFrame,
     serverStopFrame,
     serverSwitchFrame,
     statusFrame,
+    WS_INBOUND_TYPES,
+    WS_OUTBOUND_TYPES,
     wsInboundFrame,
     wsOutboundFrame,
 } from "./ws.js";
 
 const UUID = "123e4567-e89b-12d3-a456-426614174000";
+const SAMPLE_UUID_V4 = "123e4567-e89b-42d3-a456-426614174000";
+const SAMPLE_XUID = "2535412345678901";
 
-describe("WS 侧 hello / hello_ack", () => {
+describe("WS 侧 hello / hello_ack（1.0.0）", () => {
     it("合法 hello 通过，且 id 必填（UUID）", () => {
         const parsed = helloFrame.safeParse({
             header: { type: "hello", id: UUID },
-            body: { peerId: "stub", platform: "stub", version: "0.0.1", protocolVersion: "0.2.0" },
+            body: { peerId: "stub", platform: "stub", version: "1.0.0", protocolVersion: "1.0.0" },
         });
         expect(parsed.success).toBe(true);
     });
 
-    it("缺 id 的 hello 被拒（请求帧必须携带 UUID）", () => {
-        const parsed = helloFrame.safeParse({
-            header: { type: "hello" },
-            body: { peerId: "stub", platform: "stub", version: "0.0.1", protocolVersion: "0.2.0" },
-        });
-        expect(parsed.success).toBe(false);
+    it("缺 id 或 protocolVersion 非三元组被拒", () => {
+        expect(
+            helloFrame.safeParse({
+                header: { type: "hello" },
+                body: {
+                    peerId: "stub",
+                    platform: "stub",
+                    version: "1.0.0",
+                    protocolVersion: "1.0.0",
+                },
+            }).success,
+        ).toBe(false);
+        expect(
+            helloFrame.safeParse({
+                header: { type: "hello", id: UUID },
+                body: {
+                    peerId: "stub",
+                    platform: "stub",
+                    version: "1.0.0",
+                    protocolVersion: "1.0",
+                },
+            }).success,
+        ).toBe(false);
     });
 
-    it("protocolVersion 非语义化三元组被拒", () => {
-        const parsed = helloFrame.safeParse({
-            header: { type: "hello", id: UUID },
-            body: { peerId: "stub", platform: "stub", version: "0.0.1", protocolVersion: "0.2" },
-        });
-        expect(parsed.success).toBe(false);
-    });
-
-    it("hello_ack ok 携带服务端身份与 channelBindings；error 携带 reason", () => {
-        const ok = helloAckFrame.safeParse({
-            header: { type: "hello_ack", id: UUID },
-            body: {
-                ok: true,
-                serverId: "srv-1",
-                version: "0.1.0",
-                protocolVersion: "0.2.0",
-                channelBindings: ["10001", "10002"],
-            },
-        });
-        expect(ok.success).toBe(true);
-        const emptyBindings = helloAckFrame.safeParse({
-            header: { type: "hello_ack", id: UUID },
-            body: {
-                ok: true,
-                serverId: "srv-1",
-                version: "0.1.0",
-                protocolVersion: "0.2.0",
-                channelBindings: [],
-            },
-        });
-        expect(emptyBindings.success).toBe(true);
-        const err = helloAckFrame.safeParse({
-            header: { type: "hello_ack", id: UUID },
-            body: { ok: false, reason: "protocol mismatch" },
-        });
-        expect(err.success).toBe(true);
-        const missingBindings = helloAckFrame.safeParse({
-            header: { type: "hello_ack", id: UUID },
-            body: { ok: true, serverId: "srv-1", version: "0.1.0", protocolVersion: "0.2.0" },
-        });
-        expect(missingBindings.success).toBe(false);
-        const bad = helloAckFrame.safeParse({
-            header: { type: "hello_ack", id: UUID },
-            body: { ok: false },
-        });
-        expect(bad.success).toBe(false);
-    });
-
-    it("hello 的 token 可选（v0.3.0）：携带与缺省均合法，非字符串被拒", () => {
+    it("hello 的 token 与 client 可选且拒绝空串及非字符串", () => {
         const base = {
             peerId: "stub",
-            platform: "stub",
-            version: "0.0.1",
-            protocolVersion: "0.3.0",
+            platform: "napukettoqq",
+            version: "1.0.0",
+            protocolVersion: "1.0.0",
         };
         expect(
             helloFrame.safeParse({ header: { type: "hello", id: UUID }, body: base }).success,
         ).toBe(true);
+        const withMeta = helloFrame.safeParse({
+            header: { type: "hello", id: UUID },
+            body: { ...base, token: "s3cret", client: "napukettoqq/1.0" },
+        });
+        expect(withMeta.success).toBe(true);
+        if (withMeta.success) {
+            expect(withMeta.data.body.client).toBe("napukettoqq/1.0");
+            expect(withMeta.data.body.token).toBe("s3cret");
+        }
+
+        // 1.0.0: 空串被拒
         expect(
             helloFrame.safeParse({
                 header: { type: "hello", id: UUID },
-                body: { ...base, token: "s3cret" },
+                body: { ...base, token: "" },
             }).success,
-        ).toBe(true);
+        ).toBe(false);
+        expect(
+            helloFrame.safeParse({
+                header: { type: "hello", id: UUID },
+                body: { ...base, client: "" },
+            }).success,
+        ).toBe(false);
         expect(
             helloFrame.safeParse({
                 header: { type: "hello", id: UUID },
                 body: { ...base, token: 123 },
             }).success,
         ).toBe(false);
-    });
-
-    it("hello 的 client 可选（v0.3.1）：携带与缺省均合法，非字符串被拒", () => {
-        const base = {
-            peerId: "stub",
-            platform: "napukettoqq",
-            version: "1.0",
-            protocolVersion: "0.3.1",
-        };
-        expect(
-            helloFrame.safeParse({ header: { type: "hello", id: UUID }, body: base }).success,
-        ).toBe(true);
-        const withClient = helloFrame.safeParse({
-            header: { type: "hello", id: UUID },
-            body: { ...base, client: "napukettoqq/1.0" },
-        });
-        expect(withClient.success).toBe(true);
-        // 自报身份原样保留（仅日志展示用，服务端不改写）
-        if (withClient.success) {
-            expect(withClient.data.body.client).toBe("napukettoqq/1.0");
-        }
         expect(
             helloFrame.safeParse({
                 header: { type: "hello", id: UUID },
@@ -145,23 +119,127 @@ describe("WS 侧 hello / hello_ack", () => {
         ).toBe(false);
     });
 
-    it("0.2.x/0.3.0 旧对端形状（无 client/token）仍然合法（兼容回归）", () => {
+    it("capabilities 校验：有效、空数组、未知 snake_case、允许重复、max 64 边界、非法字符拒绝", () => {
+        expect(capabilitySchema.safeParse(KNOWN_CAPABILITIES.COMMAND_STREAMING).success).toBe(true);
+        expect(capabilitySchema.safeParse("future_feature_2").success).toBe(true);
+        expect(capabilitySchema.safeParse("CamelCase").success).toBe(false);
+        expect(capabilitySchema.safeParse("bad-dash").success).toBe(false);
+        expect(capabilitySchema.safeParse("1starts_with_digit").success).toBe(false);
+        expect(capabilitySchema.safeParse("").success).toBe(false);
+
+        expect(capabilitiesSchema.safeParse([]).success).toBe(true);
         expect(
-            helloFrame.safeParse({
-                header: { type: "hello", id: UUID },
+            capabilitiesSchema.safeParse([
+                KNOWN_CAPABILITIES.COMMAND_STREAMING,
+                KNOWN_CAPABILITIES.COMMAND_STREAMING,
+                "future_cap",
+            ]).success,
+        ).toBe(true);
+        expect(
+            capabilitiesSchema.safeParse(Array.from({ length: 64 }, (_, i) => `cap_${i}`)).success,
+        ).toBe(true);
+        expect(
+            capabilitiesSchema.safeParse(Array.from({ length: 65 }, (_, i) => `cap_${i}`)).success,
+        ).toBe(false);
+
+        const helloWithCaps = helloFrame.safeParse({
+            header: { type: "hello", id: UUID },
+            body: {
+                peerId: "stub",
+                platform: "stub",
+                version: "1.0.0",
+                protocolVersion: "1.0.0",
+                capabilities: [KNOWN_CAPABILITIES.COMMAND_STREAMING, "custom_future_cap"],
+            },
+        });
+        expect(helloWithCaps.success).toBe(true);
+    });
+
+    it("hello_ack ok 携带服务端身份/channelBindings/可选 capabilities；失败使用 error+可选 code，拒绝旧 reason", () => {
+        const ok = helloAckFrame.safeParse({
+            header: { type: "hello_ack", id: UUID },
+            body: {
+                ok: true,
+                serverId: "srv-1",
+                version: "1.0.0",
+                protocolVersion: "1.0.0",
+                channelBindings: ["10001", "10002"],
+                capabilities: [KNOWN_CAPABILITIES.COMMAND_STREAMING],
+            },
+        });
+        expect(ok.success).toBe(true);
+        expect(
+            helloAckFrame.safeParse({
+                header: { type: "hello_ack", id: UUID },
                 body: {
-                    peerId: "old-peer",
-                    platform: "stub",
-                    version: "0.0.1",
-                    protocolVersion: "0.2.0",
+                    ok: true,
+                    serverId: "srv-1",
+                    version: "1.0.0",
+                    protocolVersion: "1.0.0",
+                    channelBindings: [],
                 },
             }).success,
         ).toBe(true);
+
+        // 1.0.0 失败体：error + 可选 code
+        expect(
+            helloAckFrame.safeParse({
+                header: { type: "hello_ack", id: UUID },
+                body: { ok: false, error: "protocol mismatch" },
+            }).success,
+        ).toBe(true);
+        expect(
+            helloAckFrame.safeParse({
+                header: { type: "hello_ack", id: UUID },
+                body: {
+                    ok: false,
+                    error: "auth failed",
+                    code: ERROR_CODES.AUTH_FAILED,
+                },
+            }).success,
+        ).toBe(true);
+
+        // 拒绝旧版 reason 字段及非法错误体
+        expect(
+            helloAckFrame.safeParse({
+                header: { type: "hello_ack", id: UUID },
+                body: { ok: false, reason: "protocol mismatch" },
+            }).success,
+        ).toBe(false);
+        expect(
+            helloAckFrame.safeParse({
+                header: { type: "hello_ack", id: UUID },
+                body: { ok: false, error: "bad", code: "invalid-code" },
+            }).success,
+        ).toBe(false);
+        expect(
+            helloAckFrame.safeParse({
+                header: { type: "hello_ack", id: UUID },
+                body: { ok: false },
+            }).success,
+        ).toBe(false);
+    });
+
+    it("未知字段在解析后被安全剥离（前向兼容）", () => {
+        const parsed = helloFrame.safeParse({
+            header: { type: "hello", id: UUID },
+            body: {
+                peerId: "stub",
+                platform: "stub",
+                version: "1.0.0",
+                protocolVersion: "1.0.0",
+                futureField: "ignored",
+            },
+        });
+        expect(parsed.success).toBe(true);
+        if (parsed.success) {
+            expect("futureField" in parsed.data.body).toBe(false);
+        }
     });
 });
 
 describe("WS 侧心跳", () => {
-    it("ping / pong 均为请求-响应帧（id 必填）", () => {
+    it("ping / pong 均为请求-响应帧（id 必填，非负整数 timestamp）", () => {
         expect(
             pingFrame.safeParse({
                 header: { type: "ping", id: UUID },
@@ -177,14 +255,23 @@ describe("WS 侧心跳", () => {
         expect(
             pingFrame.safeParse({ header: { type: "ping" }, body: { timestamp: 1 } }).success,
         ).toBe(false);
+        expect(
+            pingFrame.safeParse({ header: { type: "ping", id: UUID }, body: { timestamp: -1 } })
+                .success,
+        ).toBe(false);
     });
 });
 
-describe("WS 侧 chat 双向同型不同体（v0.2 携带 channel）", () => {
+describe("WS 侧 chat 双向同型不同体", () => {
     it("游戏聊天（channel+playerName）与平台聊天（channel+sender）各自通过自己的 schema", () => {
         const game = {
             header: { type: "chat" },
-            body: { channel: "10001", playerName: "Steve", content: "hello world" },
+            body: {
+                channel: "10001",
+                playerName: "Steve",
+                playerUuid: SAMPLE_UUID_V4,
+                content: "hello world",
+            },
         };
         const platform = {
             header: { type: "chat" },
@@ -192,10 +279,8 @@ describe("WS 侧 chat 双向同型不同体（v0.2 携带 channel）", () => {
         };
         expect(gameChatFrame.safeParse(game).success).toBe(true);
         expect(platformChatFrame.safeParse(platform).success).toBe(true);
-        // 交叉验证失败：方向不同的 body 形状不兼容
         expect(gameChatFrame.safeParse(platform).success).toBe(false);
         expect(platformChatFrame.safeParse(game).success).toBe(false);
-        // 缺 channel 被拒
         expect(
             platformChatFrame.safeParse({
                 header: { type: "chat" },
@@ -205,209 +290,203 @@ describe("WS 侧 chat 双向同型不同体（v0.2 携带 channel）", () => {
     });
 });
 
-describe("WS 侧 v0.2 新事件（Server→Peer，均无 id）", () => {
-    it("join / leave 携带 channel + playerName", () => {
-        const join = { header: { type: "join" }, body: { channel: "10001", playerName: "Steve" } };
-        const leave = {
-            header: { type: "leave" },
-            body: { channel: "10001", playerName: "Steve" },
-        };
-        expect(joinFrame.safeParse(join).success).toBe(true);
-        expect(leaveFrame.safeParse(leave).success).toBe(true);
-        expect(
-            joinFrame.safeParse({ header: { type: "join", id: UUID }, body: join.body }).success,
-        ).toBe(false);
-        expect(
-            joinFrame.safeParse({ header: { type: "join" }, body: { playerName: "Steve" } })
-                .success,
-        ).toBe(false);
-    });
-
-    it("status 携带 tps / onlinePlayers / uptimeSeconds，可选 players，数值约束生效", () => {
-        const ok = {
-            header: { type: "status" },
-            body: { tps: 19.5, onlinePlayers: 3, uptimeSeconds: 12345 },
-        };
-        expect(statusFrame.safeParse(ok).success).toBe(true);
-        const withPlayers = statusFrame.safeParse({
-            header: { type: "status" },
-            body: {
-                tps: 20,
-                onlinePlayers: 2,
-                uptimeSeconds: 100,
-                players: ["Steve", "Alex"],
-            },
-        });
-        expect(withPlayers.success).toBe(true);
-        if (withPlayers.success) {
-            expect(withPlayers.data.body.players).toEqual(["Steve", "Alex"]);
-        }
-        expect(
-            statusFrame.safeParse({
-                header: { type: "status" },
-                body: { tps: 20, onlinePlayers: 0, uptimeSeconds: 100, players: [] },
-            }).success,
-        ).toBe(true);
-        expect(
-            statusFrame.safeParse({
-                header: { type: "status" },
-                body: { tps: 20, onlinePlayers: 1, uptimeSeconds: 100, players: [""] },
-            }).success,
-        ).toBe(false);
-        expect(
-            statusFrame.safeParse({
-                header: { type: "status" },
-                body: { tps: -1, onlinePlayers: 3, uptimeSeconds: 1 },
-            }).success,
-        ).toBe(false);
-        expect(
-            statusFrame.safeParse({
-                header: { type: "status" },
-                body: { tps: 19.5, onlinePlayers: 1.5, uptimeSeconds: 1 },
-            }).success,
-        ).toBe(false);
-    });
-
-    it("server_start / server_stop 为无 id 事件帧，serverId 与 timestamp 均可选", () => {
-        expect(
-            serverStartFrame.safeParse({ header: { type: "server_start" }, body: {} }).success,
-        ).toBe(true);
-        expect(
-            serverStartFrame.safeParse({
-                header: { type: "server_start" },
-                body: { serverId: "survival-1", timestamp: 1700000000000 },
-            }).success,
-        ).toBe(true);
-        expect(
-            serverStopFrame.safeParse({
-                header: { type: "server_stop" },
-                body: { serverId: "survival-1", timestamp: 1700000005000 },
-            }).success,
-        ).toBe(true);
-        expect(
-            serverStopFrame.safeParse({ header: { type: "server_stop" }, body: {} }).success,
-        ).toBe(true);
-        // 带 id 被拒
-        expect(
-            serverStartFrame.safeParse({
-                header: { type: "server_start", id: UUID },
-                body: {},
-            }).success,
-        ).toBe(false);
-        expect(
-            serverStopFrame.safeParse({
-                header: { type: "server_stop", id: UUID },
-                body: {},
-            }).success,
-        ).toBe(false);
-        // 非法字段被拒
-        expect(
-            serverStartFrame.safeParse({
-                header: { type: "server_start" },
-                body: { serverId: "" },
-            }).success,
-        ).toBe(false);
-        expect(
-            serverStopFrame.safeParse({
-                header: { type: "server_stop" },
-                body: { timestamp: -1 },
-            }).success,
-        ).toBe(false);
-    });
-
-    it("bindings_updated 携带完整绑定列表", () => {
-        const frame = {
-            header: { type: "bindings_updated" },
-            body: { channelBindings: ["10001"] },
-        };
-        expect(bindingsUpdatedFrame.safeParse(frame).success).toBe(true);
-        expect(
-            bindingsUpdatedFrame.safeParse({ header: { type: "bindings_updated" }, body: {} })
-                .success,
-        ).toBe(false);
-    });
-
-    it("death 携带 channel + player + message；message 允许空串（deathMessage 可为 null）", () => {
+describe("WS 侧出站事件、playerUuid 与统一 eventEnvelopeFields（1.0.0）", () => {
+    it("death 使用 playerName + message（允许空串），拒绝旧 player 字段", () => {
         expect(
             deathFrame.safeParse({
                 header: { type: "death" },
-                body: { channel: "10001", player: "Steve", message: "Steve 掉进了虚空" },
+                body: { channel: "10001", playerName: "Steve", message: "Steve 掉进了虚空" },
             }).success,
         ).toBe(true);
         expect(
             deathFrame.safeParse({
                 header: { type: "death" },
-                body: { channel: "10001", player: "Steve", message: "" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    playerUuid: SAMPLE_XUID,
+                    message: "",
+                },
             }).success,
         ).toBe(true);
+        // 拒绝旧版 player 字段
         expect(
             deathFrame.safeParse({
                 header: { type: "death" },
-                body: { channel: "10001", playerName: "Steve", message: "" },
+                body: { channel: "10001", player: "Steve", message: "boom" },
             }).success,
         ).toBe(false);
         expect(
             deathFrame.safeParse({
                 header: { type: "death", id: UUID },
-                body: { channel: "10001", player: "Steve", message: "" },
+                body: { channel: "10001", playerName: "Steve", message: "" },
             }).success,
+        ).toBe(false);
+    });
+
+    it("8 个玩家事件均支持合法 playerUuid 并拒绝非法 playerUuid", () => {
+        const validUuids = [
+            "069a79f4-44e9-3726-a5be-fca90e38aaf5", // UUIDv3
+            SAMPLE_UUID_V4, // UUIDv4
+            "069a79f444e93726a5befca90e38aaf5", // 无连字符
+            "00000000-0000-0000-0009-01f123456789", // Floodgate
+            SAMPLE_XUID, // XUID
+        ];
+        for (const playerUuid of validUuids) {
+            expect(
+                joinFrame.safeParse({
+                    header: { type: "join" },
+                    body: { channel: "10001", playerName: "Steve", playerUuid },
+                }).success,
+            ).toBe(true);
+        }
+
+        const invalidUuids = ["", "bad space", "ctrl\x07", "x".repeat(65)];
+        for (const playerUuid of invalidUuids) {
+            expect(
+                leaveFrame.safeParse({
+                    header: { type: "leave" },
+                    body: { channel: "10001", playerName: "Steve", playerUuid },
+                }).success,
+            ).toBe(false);
+        }
+    });
+
+    it("全部 13 个出站事件均支持 eventEnvelopeFields（serverId / serverName / timestamp）", () => {
+        const envelope = {
+            serverId: "survival-1",
+            serverName: "survival",
+            timestamp: 1700000000000,
+        };
+        const samples = [
+            {
+                header: { type: "chat" },
+                body: { channel: "10001", playerName: "Steve", content: "hi", ...envelope },
+            },
+            {
+                header: { type: "join" },
+                body: { channel: "10001", playerName: "Steve", ...envelope },
+            },
+            {
+                header: { type: "leave" },
+                body: { channel: "10001", playerName: "Steve", ...envelope },
+            },
+            {
+                header: { type: "death" },
+                body: { channel: "10001", playerName: "Steve", message: "", ...envelope },
+            },
+            {
+                header: { type: "advancement" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    advancementKey: "minecraft:story/root",
+                    title: "Minecraft",
+                    ...envelope,
+                },
+            },
+            {
+                header: { type: "kick" },
+                body: { channel: "10001", playerName: "Steve", reason: "", ...envelope },
+            },
+            {
+                header: { type: "ban" },
+                body: { channel: "10001", playerName: "Steve", reason: "Cheating", ...envelope },
+            },
+            {
+                header: { type: "server_switch" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    fromServer: "lobby",
+                    toServer: "survival",
+                    ...envelope,
+                },
+            },
+            {
+                header: { type: "broadcast" },
+                body: { channel: "10001", content: "系统公告", ...envelope },
+            },
+            {
+                header: { type: "status" },
+                body: { tps: 20, onlinePlayers: 1, uptimeSeconds: 100, ...envelope },
+            },
+            {
+                header: { type: "server_start" },
+                body: { ...envelope },
+            },
+            {
+                header: { type: "server_stop" },
+                body: { ...envelope },
+            },
+            {
+                header: { type: "bindings_updated" },
+                body: { channelBindings: ["10001"], ...envelope },
+            },
+        ];
+
+        expect(samples).toHaveLength(13);
+        for (const sample of samples) {
+            const parsed = wsOutboundFrame.safeParse(sample);
+            expect(parsed.success).toBe(true);
+            if (parsed.success) {
+                const body = parsed.data.body as Record<string, unknown>;
+                expect(body["serverId"]).toBe("survival-1");
+                expect(body["serverName"]).toBe("survival");
+                expect(body["timestamp"]).toBe(1700000000000);
+            }
+        }
+
+        // 非法 timestamp 拒绝
+        expect(
+            bindingsUpdatedFrame.safeParse({
+                header: { type: "bindings_updated" },
+                body: { channelBindings: [], timestamp: -1 },
+            }).success,
+        ).toBe(false);
+        expect(
+            statusFrame.safeParse({
+                header: { type: "status" },
+                body: { tps: 20, onlinePlayers: 0, uptimeSeconds: 10, timestamp: 1.5 },
+            }).success,
+        ).toBe(false);
+        expect(
+            serverStartFrame.safeParse({ header: { type: "server_start" }, body: { serverId: "" } })
+                .success,
+        ).toBe(false);
+        expect(
+            serverStopFrame.safeParse({ header: { type: "server_stop" }, body: { serverName: "" } })
+                .success,
         ).toBe(false);
     });
 });
 
-describe("WS 侧 v0.3.0 请求族（Peer→Server）", () => {
-    it("command 请求：command + source{channel,userId} 必填；source 缺失被拒", () => {
-        const ok = {
-            header: { type: "command", id: UUID },
-            body: {
-                command: "whitelist list",
-                source: { channel: "stub-channel", userId: "stub-admin" },
-            },
-        };
-        expect(commandFrame.safeParse(ok).success).toBe(true);
+describe("WS 侧 command / query 请求族与响应（1.0.0）", () => {
+    it("command 请求：command + source{channel,userId} 必填", () => {
+        expect(
+            commandFrame.safeParse({
+                header: { type: "command", id: UUID },
+                body: {
+                    command: "whitelist list",
+                    source: { channel: "stub-channel", userId: "stub-admin" },
+                },
+            }).success,
+        ).toBe(true);
         expect(
             commandFrame.safeParse({
                 header: { type: "command", id: UUID },
                 body: { command: "whitelist list" },
             }).success,
         ).toBe(false);
-        expect(
-            commandFrame.safeParse({
-                header: { type: "command", id: UUID },
-                body: {
-                    command: "whitelist list",
-                    source: { channel: "stub-channel", userId: "" },
-                },
-            }).success,
-        ).toBe(false);
-        expect(
-            commandFrame.safeParse({
-                header: { type: "command" },
-                body: {
-                    command: "whitelist list",
-                    source: { channel: "stub-channel", userId: "u" },
-                },
-            }).success,
-        ).toBe(false);
     });
 
     it("query 请求：kind 仅接受 status / bindings / players", () => {
-        expect(
-            queryFrame.safeParse({ header: { type: "query", id: UUID }, body: { kind: "status" } })
-                .success,
-        ).toBe(true);
-        expect(
-            queryFrame.safeParse({
-                header: { type: "query", id: UUID },
-                body: { kind: "bindings" },
-            }).success,
-        ).toBe(true);
-        expect(
-            queryFrame.safeParse({
-                header: { type: "query", id: UUID },
-                body: { kind: "players" },
-            }).success,
-        ).toBe(true);
+        for (const kind of ["status", "bindings", "players"] as const) {
+            expect(
+                queryFrame.safeParse({ header: { type: "query", id: UUID }, body: { kind } })
+                    .success,
+            ).toBe(true);
+        }
         expect(
             queryFrame.safeParse({
                 header: { type: "query", id: UUID },
@@ -416,17 +495,78 @@ describe("WS 侧 v0.3.0 请求族（Peer→Server）", () => {
         ).toBe(false);
     });
 
-    it("command_result：ok 体可带 output 行数组，error 体要求非空 error", () => {
+    it("command_result 完整合法与非法分片组合矩阵", () => {
+        // 单帧模式（允许 output 元素为空串）
         expect(
             commandResultFrame.safeParse({
                 header: { type: "command_result", id: UUID },
-                body: { ok: true, output: ["Steve, Herobrine"] },
+                body: { ok: true },
             }).success,
         ).toBe(true);
         expect(
             commandResultFrame.safeParse({
                 header: { type: "command_result", id: UUID },
-                body: { ok: true },
+                body: { ok: true, output: ["line1", "", "line3"] },
+            }).success,
+        ).toBe(true);
+
+        // 合法分片：带 totalChunks
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: {
+                    ok: true,
+                    output: ["line-1"],
+                    chunkIndex: 0,
+                    totalChunks: 2,
+                    isFinal: false,
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: {
+                    ok: true,
+                    output: ["line-2"],
+                    chunkIndex: 1,
+                    totalChunks: 2,
+                    isFinal: true,
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: {
+                    ok: true,
+                    output: ["only-chunk"],
+                    chunkIndex: 0,
+                    totalChunks: 1,
+                    isFinal: true,
+                },
+            }).success,
+        ).toBe(true);
+
+        // 合法分片：未知 totalChunks（含空 EOF 尾帧）
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, output: ["part"], chunkIndex: 0, isFinal: false },
+            }).success,
+        ).toBe(true);
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: true, chunkIndex: 1, isFinal: true },
+            }).success,
+        ).toBe(true);
+
+        // 中途失败（带可选 code）
+        expect(
+            commandResultFrame.safeParse({
+                header: { type: "command_result", id: UUID },
+                body: { ok: false, error: "stream aborted", code: ERROR_CODES.TIMEOUT },
             }).success,
         ).toBe(true);
         expect(
@@ -435,115 +575,146 @@ describe("WS 侧 v0.3.0 请求族（Peer→Server）", () => {
                 body: { ok: false, error: "forbidden" },
             }).success,
         ).toBe(true);
-        expect(
-            commandResultFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: false },
-            }).success,
-        ).toBe(false);
+
+        // 非法分片组合
+        const invalidBodies: unknown[] = [
+            // chunkIndex === totalChunks - 1 但 isFinal: false
+            { ok: true, output: ["last"], chunkIndex: 1, totalChunks: 2, isFinal: false },
+            // chunkIndex < totalChunks - 1 但 isFinal: true
+            { ok: true, output: ["first"], chunkIndex: 0, totalChunks: 2, isFinal: true },
+            // chunkIndex >= totalChunks
+            { ok: true, output: ["oob"], chunkIndex: 2, totalChunks: 2, isFinal: true },
+            // 仅提供其一或仅 totalChunks
+            { ok: true, output: ["part"], chunkIndex: 0 },
+            { ok: true, output: ["part"], isFinal: true },
+            { ok: true, output: ["part"], totalChunks: 2 },
+            // 类型或范围错误（不得被剥离进单帧模式）
+            { ok: true, chunkIndex: "0", isFinal: true },
+            { ok: true, chunkIndex: -1, isFinal: false },
+            { ok: true, chunkIndex: 0, totalChunks: 0, isFinal: true },
+            { ok: true, chunkIndex: 0, isFinal: "yes" },
+            // 失败缺少 error
+            { ok: false },
+        ];
+        for (const body of invalidBodies) {
+            expect(
+                commandResultFrame.safeParse({
+                    header: { type: "command_result", id: UUID },
+                    body,
+                }).success,
+            ).toBe(false);
+        }
     });
 
-    it("command_result 长输出分段：支持 chunkIndex + isFinal + 可选 totalChunks，校验不一致元数据", () => {
-        const firstChunk = commandResultFrame.safeParse({
-            header: { type: "command_result", id: UUID },
+    it("query_result 判别联合体与无 as TypeScript 类型收窄", () => {
+        const statusRes = queryResultFrame.safeParse({
+            header: { type: "query_result", id: UUID },
             body: {
                 ok: true,
-                output: ["line-1", "line-2"],
-                chunkIndex: 0,
-                totalChunks: 2,
-                isFinal: false,
+                kind: "status",
+                data: { tps: 20, onlinePlayers: 1, uptimeSeconds: 60, players: ["Steve"] },
             },
         });
-        expect(firstChunk.success).toBe(true);
-        const finalChunk = commandResultFrame.safeParse({
-            header: { type: "command_result", id: UUID },
-            body: {
-                ok: true,
-                output: ["line-3"],
-                chunkIndex: 1,
-                totalChunks: 2,
-                isFinal: true,
-            },
-        });
-        expect(finalChunk.success).toBe(true);
-        // totalChunks 可选（流式未知总片数场景）
-        expect(
-            commandResultFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: true, output: ["part"], chunkIndex: 0, isFinal: false },
-            }).success,
-        ).toBe(true);
-        // 仅提供 chunkIndex 缺少 isFinal → 拒绝
-        expect(
-            commandResultFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: true, output: ["part"], chunkIndex: 0 },
-            }).success,
-        ).toBe(false);
-        // 仅提供 isFinal 缺少 chunkIndex → 拒绝
-        expect(
-            commandResultFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: true, output: ["part"], isFinal: true },
-            }).success,
-        ).toBe(false);
-        // chunkIndex >= totalChunks → 拒绝
-        expect(
-            commandResultFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: true, output: ["part"], chunkIndex: 2, totalChunks: 2, isFinal: true },
-            }).success,
-        ).toBe(false);
-        // 负数 chunkIndex 或 totalChunks <= 0 → 拒绝
-        expect(
-            commandResultFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: true, output: ["part"], chunkIndex: -1, isFinal: false },
-            }).success,
-        ).toBe(false);
-        expect(
-            commandResultFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: true, output: ["part"], chunkIndex: 0, totalChunks: 0, isFinal: true },
-            }).success,
-        ).toBe(false);
-    });
+        expect(statusRes.success).toBe(true);
+        if (statusRes.success) {
+            const body: QueryResultBody = statusRes.data.body;
+            if (body.ok && body.kind === "status") {
+                const tps: number = body.data.tps;
+                expect(tps).toBe(20);
+            } else {
+                expect.unreachable();
+            }
+        }
 
-    it("query_result：ok 体携带任意 data，error 体要求非空 error", () => {
+        const bindingsRes = queryResultBodySchema.safeParse({
+            ok: true,
+            kind: "bindings",
+            data: ["10001", "10002"],
+        });
+        expect(bindingsRes.success).toBe(true);
+        if (bindingsRes.success && bindingsRes.data.ok && bindingsRes.data.kind === "bindings") {
+            const list: string[] = bindingsRes.data.data;
+            expect(list).toEqual(["10001", "10002"]);
+        }
+
+        const playersRes = queryResultBodySchema.safeParse({
+            ok: true,
+            kind: "players",
+            data: ["Steve", "Alex"],
+        });
+        expect(playersRes.success).toBe(true);
+        if (playersRes.success && playersRes.data.ok && playersRes.data.kind === "players") {
+            const list: string[] = playersRes.data.data;
+            expect(list).toEqual(["Steve", "Alex"]);
+        }
+
+        const errRes = queryResultFrame.safeParse({
+            header: { type: "query_result", id: UUID },
+            body: { ok: false, error: "no status yet", code: ERROR_CODES.UNAVAILABLE },
+        });
+        expect(errRes.success).toBe(true);
+        if (errRes.success && !errRes.data.body.ok) {
+            expect(errRes.data.body.code).toBe("UNAVAILABLE");
+        }
+
+        // kind 与 data 不匹配 / 缺 kind 被拒
         expect(
-            queryResultFrame.safeParse({
-                header: { type: "query_result", id: UUID },
-                body: { ok: true, data: { tps: 20, onlinePlayers: 0, uptimeSeconds: 60 } },
+            queryResultBodySchema.safeParse({
+                ok: true,
+                kind: "status",
+                data: ["10001"],
             }).success,
-        ).toBe(true);
+        ).toBe(false);
         expect(
-            queryResultFrame.safeParse({
-                header: { type: "query_result", id: UUID },
-                body: { ok: true, data: ["stub-channel"] },
+            queryResultBodySchema.safeParse({
+                ok: true,
+                kind: "bindings",
+                data: { tps: 20, onlinePlayers: 0, uptimeSeconds: 0 },
             }).success,
-        ).toBe(true);
+        ).toBe(false);
+        expect(queryResultBodySchema.safeParse({ ok: true, data: [] }).success).toBe(false);
         expect(
-            queryResultFrame.safeParse({
-                header: { type: "query_result", id: UUID },
-                body: { ok: false, error: "no status yet" },
-            }).success,
-        ).toBe(true);
-        expect(
-            queryResultFrame.safeParse({
-                header: { type: "query_result", id: UUID },
-                body: { ok: true },
-            }).success,
+            queryResultBodySchema.safeParse({ ok: true, kind: "unknown", data: [] }).success,
         ).toBe(false);
     });
 });
 
 describe("WS 聚合帧集（按方向收敛）", () => {
-    it("服务端收帧集接受 hello/ping/平台 chat，拒绝游戏 chat 与新事件（Server→Peer 方向）", () => {
-        const hello = {
-            header: { type: "hello", id: UUID },
-            body: { peerId: "stub", platform: "stub", version: "0.0.1", protocolVersion: "0.2.0" },
-        };
-        expect(wsInboundFrame.safeParse(hello).success).toBe(true);
+    it("WS_INBOUND_TYPES（5）与 WS_OUTBOUND_TYPES（17）清单完整且无方向越界", () => {
+        expect(WS_INBOUND_TYPES).toEqual(["hello", "ping", "chat", "command", "query"]);
+        expect(WS_OUTBOUND_TYPES).toEqual([
+            "hello_ack",
+            "pong",
+            "chat",
+            "join",
+            "leave",
+            "death",
+            "advancement",
+            "kick",
+            "ban",
+            "broadcast",
+            "server_switch",
+            "status",
+            "server_start",
+            "server_stop",
+            "bindings_updated",
+            "command_result",
+            "query_result",
+        ]);
+    });
+
+    it("服务端收帧集与协议端收帧集方向严格隔离", () => {
+        expect(
+            wsInboundFrame.safeParse({
+                header: { type: "hello", id: UUID },
+                body: {
+                    peerId: "stub",
+                    platform: "stub",
+                    version: "1.0.0",
+                    protocolVersion: "1.0.0",
+                },
+            }).success,
+        ).toBe(true);
         expect(
             wsInboundFrame.safeParse({
                 header: { type: "chat" },
@@ -556,14 +727,7 @@ describe("WS 聚合帧集（按方向收敛）", () => {
                 body: { channelBindings: [] },
             }).success,
         ).toBe(false);
-    });
 
-    it("协议端收帧集接受 hello_ack/pong/游戏 chat 与全部 v0.2 新事件，拒绝平台 chat", () => {
-        const gameChat = {
-            header: { type: "chat" },
-            body: { channel: "10001", playerName: "Steve", content: "hi" },
-        };
-        expect(wsOutboundFrame.safeParse(gameChat).success).toBe(true);
         expect(
             wsOutboundFrame.safeParse({
                 header: { type: "chat" },
@@ -572,85 +736,19 @@ describe("WS 聚合帧集（按方向收敛）", () => {
         ).toBe(false);
         expect(
             wsOutboundFrame.safeParse({
-                header: { type: "join" },
-                body: { channel: "10001", playerName: "Steve" },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsOutboundFrame.safeParse({
-                header: { type: "leave" },
-                body: { channel: "10001", playerName: "Steve" },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsOutboundFrame.safeParse({
-                header: { type: "status" },
-                body: { tps: 20, onlinePlayers: 0, uptimeSeconds: 60 },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsOutboundFrame.safeParse({
-                header: { type: "bindings_updated" },
-                body: { channelBindings: ["10001"] },
-            }).success,
-        ).toBe(true);
-    });
-
-    it("服务端收帧集接受 v0.3.0 command/query 请求；协议端收帧集接受其响应与 death", () => {
-        expect(
-            wsInboundFrame.safeParse({
-                header: { type: "command", id: UUID },
-                body: {
-                    command: "whitelist list",
-                    source: { channel: "stub-channel", userId: "stub-admin" },
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsInboundFrame.safeParse({
-                header: { type: "query", id: UUID },
-                body: { kind: "bindings" },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsOutboundFrame.safeParse({
-                header: { type: "command_result", id: UUID },
-                body: { ok: true, output: [] },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsOutboundFrame.safeParse({
                 header: { type: "query_result", id: UUID },
-                body: { ok: true, data: [] },
+                body: { ok: true, kind: "bindings", data: [] },
             }).success,
         ).toBe(true);
         expect(
             wsOutboundFrame.safeParse({
                 header: { type: "death" },
-                body: { channel: "10001", player: "Steve", message: "boom" },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsOutboundFrame.safeParse({
-                header: { type: "server_start" },
-                body: { serverId: "srv-1", timestamp: 1700000000000 },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsOutboundFrame.safeParse({
-                header: { type: "server_stop" },
-                body: { serverId: "srv-1", timestamp: 1700000005000 },
-            }).success,
-        ).toBe(true);
-        expect(
-            wsInboundFrame.safeParse({
-                header: { type: "query", id: UUID },
-                body: { kind: "players" },
+                body: { channel: "10001", playerName: "Steve", message: "boom" },
             }).success,
         ).toBe(true);
     });
 
-    it("新增扩展事件（advancement/kick/ban/broadcast/server_switch）与多服标识（serverId/serverName）", () => {
+    it("扩展事件（advancement / kick / ban / broadcast / server_switch）校验", () => {
         expect(
             advancementFrame.safeParse({
                 header: { type: "advancement" },
@@ -660,18 +758,6 @@ describe("WS 聚合帧集（按方向收敛）", () => {
                     advancementKey: "minecraft:story/mine_diamond",
                     title: "Diamonds!",
                     frameType: "task",
-                    serverId: "survival-1",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            advancementFrame.safeParse({
-                header: { type: "advancement" },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    advancementKey: "minecraft:story/mine_diamond",
-                    title: "story/mine_diamond",
                 },
             }).success,
         ).toBe(true);
@@ -688,70 +774,26 @@ describe("WS 聚合帧集（按方向收敛）", () => {
             }).success,
         ).toBe(false);
         expect(
-            advancementFrame.safeParse({
-                header: { type: "advancement", id: UUID },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    advancementKey: "minecraft:story/mine_diamond",
-                    title: "Diamonds!",
-                },
-            }).success,
-        ).toBe(false);
-
-        expect(
             kickFrame.safeParse({
                 header: { type: "kick" },
-                body: {
-                    channel: "10001",
-                    playerName: "Griefer",
-                    reason: "AFK timeout",
-                    operator: "Console",
-                    serverId: "survival-1",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            kickFrame.safeParse({
-                header: { type: "kick" },
-                body: { channel: "10001", playerName: "Griefer", reason: "" },
+                body: { channel: "10001", playerName: "Griefer", reason: "", operator: "Console" },
             }).success,
         ).toBe(true);
         expect(
             banFrame.safeParse({
                 header: { type: "ban" },
-                body: {
-                    channel: "10001",
-                    playerName: "Cheater",
-                    reason: "Hacking",
-                    operator: "Admin",
-                    serverId: "survival-1",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            banFrame.safeParse({
-                header: { type: "ban", id: UUID },
                 body: { channel: "10001", playerName: "Cheater", reason: "Hacking" },
             }).success,
-        ).toBe(false);
-
+        ).toBe(true);
         expect(
             broadcastFrame.safeParse({
                 header: { type: "broadcast" },
                 body: {
                     channel: "10001",
-                    content: "TPS 过低告警：当前 12.5",
+                    content: "TPS 过低",
                     source: "tps_monitor",
                     level: "warn",
-                    serverId: "survival-1",
                 },
-            }).success,
-        ).toBe(true);
-        expect(
-            broadcastFrame.safeParse({
-                header: { type: "broadcast" },
-                body: { channel: "10001", content: "服务器将在 5 分钟后重启" },
             }).success,
         ).toBe(true);
         expect(
@@ -760,7 +802,6 @@ describe("WS 聚合帧集（按方向收敛）", () => {
                 body: { channel: "10001", content: "msg", level: "debug" },
             }).success,
         ).toBe(false);
-
         expect(
             serverSwitchFrame.safeParse({
                 header: { type: "server_switch" },
@@ -769,8 +810,6 @@ describe("WS 聚合帧集（按方向收敛）", () => {
                     playerName: "Steve",
                     fromServer: "lobby",
                     toServer: "survival",
-                    serverId: "proxy-1",
-                    serverName: "survival",
                 },
             }).success,
         ).toBe(true);
@@ -785,113 +824,5 @@ describe("WS 聚合帧集（按方向收敛）", () => {
                 },
             }).success,
         ).toBe(false);
-
-        // 既有出站事件体携带可选 serverId / serverName 合法，空串被拒
-        expect(
-            gameChatFrame.safeParse({
-                header: { type: "chat" },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    content: "hi",
-                    serverId: "proxy-1",
-                    serverName: "survival",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            joinFrame.safeParse({
-                header: { type: "join" },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    serverId: "proxy-1",
-                    serverName: "lobby",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            leaveFrame.safeParse({
-                header: { type: "leave" },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    serverId: "proxy-1",
-                    serverName: "lobby",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            deathFrame.safeParse({
-                header: { type: "death" },
-                body: {
-                    channel: "10001",
-                    player: "Steve",
-                    message: "fell",
-                    serverId: "survival-1",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            statusFrame.safeParse({
-                header: { type: "status" },
-                body: {
-                    tps: 20,
-                    onlinePlayers: 1,
-                    uptimeSeconds: 10,
-                    serverId: "survival-1",
-                    serverName: "survival",
-                },
-            }).success,
-        ).toBe(true);
-        expect(
-            gameChatFrame.safeParse({
-                header: { type: "chat" },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    content: "hi",
-                    serverId: "",
-                },
-            }).success,
-        ).toBe(false);
-
-        // 全部新事件均被 wsOutboundFrame 接受、被 wsInboundFrame 拒绝
-        const outboundSamples = [
-            {
-                header: { type: "advancement" },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    advancementKey: "minecraft:story/root",
-                    title: "Minecraft",
-                },
-            },
-            {
-                header: { type: "kick" },
-                body: { channel: "10001", playerName: "Steve", reason: "AFK" },
-            },
-            {
-                header: { type: "ban" },
-                body: { channel: "10001", playerName: "Steve", reason: "Cheating" },
-            },
-            {
-                header: { type: "broadcast" },
-                body: { channel: "10001", content: "系统维护公告" },
-            },
-            {
-                header: { type: "server_switch" },
-                body: {
-                    channel: "10001",
-                    playerName: "Steve",
-                    fromServer: "lobby",
-                    toServer: "survival",
-                },
-            },
-        ];
-        for (const sample of outboundSamples) {
-            expect(wsOutboundFrame.safeParse(sample).success).toBe(true);
-            expect(wsInboundFrame.safeParse(sample).success).toBe(false);
-        }
     });
 });

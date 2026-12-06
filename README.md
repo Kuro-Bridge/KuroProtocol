@@ -4,9 +4,11 @@
 
 **kurobridge-ws 线协议的唯一契约源**
 
-<small>zod schema SSOT + 对端规格书 + 19 份金样本，装包即得</small>
+<small>zod schema SSOT + 对端规格书 + 25 份金样本，装包即得</small>
 
 <p>
+  <img src="https://img.shields.io/badge/协议-1.0.0-0969DA?style=flat" alt="协议：1.0.0">
+  &emsp;
   <img src="https://img.shields.io/npm/v/@kuro-bridge/protocol?style=flat" alt="npm：@kuro-bridge/protocol">
   &emsp;
   <img src="https://img.shields.io/badge/子协议-kurobridge--ws.v1-3E7C7C?style=flat" alt="子协议：kurobridge-ws.v1">
@@ -34,8 +36,8 @@
 KuroBridge 生态（协议视角）
 │
 ├─ 协议契约 SSOT · KuroProtocol（← 本仓，独立仓）
-│    kurobridge-ws v0.5.0：zod schema + 对端规格书 + 19 份金样本
-│    全部实现经 npm 依赖 @kuro-bridge/protocol ^0.5.0 消费
+│    kurobridge-ws v1.0.0：zod schema + 对端规格书 + 25 份金样本
+│    全部实现经 npm 依赖 @kuro-bridge/protocol ^1.0.0 消费
 │
 ├─ MC 侧 · WS 服务端（对端主动连入，服务端不回连）
 │    ├─ KuroAdapter · 全量线：Paper JAR + 内嵌 Node 业务核心
@@ -52,13 +54,13 @@ KuroBridge 生态（协议视角）
 
 | 构件 | 位置 | 角色 |
 | :--- | :--- | :--- |
-| **Schema** | `src/` | zod schema 全集（线格式骨架 + WS / IPC 帧定义），帧名与字段的 SSOT |
+| **Schema** | `src/` | zod schema 全集（线格式骨架 + WS / IPC 帧定义 + 错误码与能力原语），帧名与字段的 SSOT |
 | **规格书** | [`docs/protocol/`](docs/README.md) | 跨仓对端接入规格：连接生命周期（lifecycle）、帧目录（frames）、IPC 内部通道（ipc）、版本模型（versioning） |
-| **金样本** | `fixtures/v0.5/` | 19 份行为样本 + `SHA256SUMS`，随 npm 包分发的物理契约（格式见 [`docs/protocol/fixtures.md`](docs/protocol/fixtures.md)） |
-| **沿革** | [`docs/protocol/versioning.md`](docs/protocol/versioning.md) | 协议 0.1 → 0.5.0 简史与 bump 规则 |
-| **决策** | [`docs/architecture/decisions.md`](docs/architecture/decisions.md) | ADR-001~004 结论（SSOT 收口、发布线唯一、金样本分发、OIDC 发布流水线） |
+| **金样本** | `fixtures/v1.0/` | 25 份 1.0.0 行为样本 + `SHA256SUMS`，随 npm 包分发的物理契约（格式见 [`docs/protocol/fixtures.md`](docs/protocol/fixtures.md)；`v0.4/`、`v0.5/` 历史只读） |
+| **沿革** | [`docs/protocol/versioning.md`](docs/protocol/versioning.md) | 协议 0.1 → 1.0.0 简史、0.5.0 → 1.0.0 Breaking 迁移表与 bump 规则 |
+| **决策** | [`docs/architecture/decisions.md`](docs/architecture/decisions.md) | ADR-001~005 结论（SSOT 收口、校验器导出、金样本分发、OIDC 发布流水线、1.0.0 正式定稿） |
 
-版本协商与兼容：`hello` 期对表 `protocolVersion`，主版本号相同即兼容（`isProtocolVersionCompatible`，如 0.2.0 对端可连 0.4.0 服务端）；旧名 `kurobot-ws` 自 0.4.0 起握手期拒绝，无双名兼容。
+版本协商与兼容：`hello` 期校验 `protocolVersion` 主版本一致即兼容（`isProtocolVersionCompatible`，`1.0.0` 与 `1.1.0` 互相兼容；`0.5.0` 或 `2.0.0` 握手期返回 `PROTOCOL_VERSION_MISMATCH` 并 `close 1002`）；支持 `capabilities` 交集协商与开放式 `ERROR_CODES` 结构化错误体。
 
 ## 帧目录
 
@@ -66,7 +68,7 @@ KuroBridge 生态（协议视角）
 
 | 帧 | 用途 | 要点 |
 | :--- | :--- | :--- |
-| `hello` | 握手 | peerId / platform / version / protocolVersion / token? / client? |
+| `hello` | 握手 | `peerId` / `platform` / `version` / `protocolVersion` / `token?` / `client?` / `capabilities?`（`token`/`client` 禁空串） |
 | `ping` | 心跳 | 应用层保活；服务端空闲阈值 30s |
 | `chat` | 平台 → 游戏聊天 | 命中服务端绑定频道才广播 |
 | `command` | 群指令 → 服务器命令 | 管理员判定在 MC 侧 |
@@ -76,35 +78,35 @@ KuroBridge 生态（协议视角）
 
 | 帧 | 用途 | 要点 |
 | :--- | :--- | :--- |
-| `hello_ack` | 握手应答 | ok / error；版本不符 close 1002，token 不符 close 1008 |
+| `hello_ack` | 握手应答 | ok 携带 `channelBindings` 与交集协商后 `capabilities?`；失败体 `error` + `code?`（版本不符 close 1002，token 不符 close 1008） |
 | `pong` | 心跳应答 | 回应 `ping` |
-| `chat` | 游戏 → 平台聊天 | 按绑定频道逐帧 fan-out；支持可选 `serverId` / `serverName` |
-| `join` | 玩家进服 | `channel` + `playerName`；支持可选 `serverId` / `serverName` |
-| `leave` | 玩家退服 | `channel` + `playerName`；支持可选 `serverId` / `serverName` |
-| `death` | 玩家死亡 | `channel` + `player`（字段名与 join / leave 不同，已登记）+ 可空 `message` |
-| `advancement` | 玩家达成进度 | `channel` + `playerName` + `advancementKey` + `title` + 可选 `frameType` |
-| `kick` | 玩家被踢出 | `channel` + `playerName` + 可空 `reason` + 可选 `operator` |
-| `ban` | 玩家被封禁 | `channel` + `playerName` + 可空 `reason` + 可选 `operator` |
-| `broadcast` | 系统/插件广播 | `channel` + `content` + 可选 `source` / `level` |
-| `server_switch` | 代理端跨服切换 | `channel` + `playerName` + `fromServer` + `toServer` |
-| `status` | 状态快照 | `tps` / `onlinePlayers` / `uptimeSeconds` + 可选 `players`，无 channel |
-| `server_start` | 服务器启动就绪 | 全服生命周期事件（无 channel），可选 `serverId` / `serverName` / `timestamp` |
-| `server_stop` | 服务器即将关闭 | 全服生命周期事件（无 channel），可选 `serverId` / `serverName` / `timestamp` |
-| `bindings_updated` | 绑定变更 | 携带完整列表（非增量） |
-| `command_result` | 指令结果 | 与请求同 `id`；支持短输出单帧与长输出同 `id` 分段回传 |
-| `query_result` | 查询结果 | 与请求同 `id`；data 形状由请求 kind 决定 |
+| `chat` | 游戏 → 平台聊天 | 按绑定频道 fan-out；支持 `playerUuid?` 与统一事件信封 `[ENV]`（`serverId?` / `serverName?` / `timestamp?`） |
+| `join` | 玩家进服 | `channel` + `playerName` + `playerUuid?` + `[ENV]` |
+| `leave` | 玩家退服 | `channel` + `playerName` + `playerUuid?` + `[ENV]` |
+| `death` | 玩家死亡 | `channel` + `playerName`（1.0.0 对齐）+ `playerUuid?` + 可空 `message` + `[ENV]` |
+| `advancement` | 玩家达成进度 | `channel` + `playerName` + `playerUuid?` + `advancementKey` + `title` + `frameType?` + `[ENV]` |
+| `kick` | 玩家被踢出 | `channel` + `playerName` + `playerUuid?` + 可空 `reason` + `operator?` + `[ENV]` |
+| `ban` | 玩家被封禁 | `channel` + `playerName` + `playerUuid?` + 可空 `reason` + `operator?` + `[ENV]` |
+| `broadcast` | 系统/插件广播 | `channel` + `content` + `source?` + `level?` + `[ENV]` |
+| `server_switch` | 代理端跨服切换 | `channel` + `playerName` + `playerUuid?` + `fromServer` + `toServer` + `[ENV]` |
+| `status` | 状态快照 | `tps` / `onlinePlayers` / `uptimeSeconds` + `players?` + `[ENV]`，无 `channel` |
+| `server_start` | 服务器启动就绪 | 全服生命周期事件（无 `channel`），`[ENV]` |
+| `server_stop` | 服务器即将关闭 | 全服生命周期事件（无 `channel`），`[ENV]` |
+| `bindings_updated` | 绑定变更 | 携带完整列表（非增量）+ `[ENV]` |
+| `command_result` | 指令结果 | 与请求同 `id`；支持单帧、流式分段（`command_streaming` 能力协商）与 `error` + `code?` |
+| `query_result` | 查询结果 | 与请求同 `id`；ok 分支按 `kind` 判别联合体约束 `data`，失败体 `error` + `code?` |
 
-> IPC 帧（`src/messages/ipc.ts`）属主仓 Java 薄壳 ↔ Node 子进程专用通道，纯净线与 WS 对端不消费。
+> IPC 帧（`src/messages/ipc.ts`，12 帧）属主仓 Java 薄壳 ↔ Node 子进程专用通道，纯净线与 WS 对端不消费。
 
 ## 金样本与三方校验
 
-`fixtures/v0.5/` 随 npm 包分发——**装包即得，消费方无需跨仓手拷**（份数以 `SHA256SUMS` 行数为准，勿硬编码）：
+`fixtures/v1.0/` 随 npm 包分发——**装包即得，消费方无需跨仓手拷**（份数以 `SHA256SUMS` 行数为准，勿硬编码）：
 
 | 子目录 | 份数 | 覆盖 |
 | :--- | :--- | :--- |
-| `handshake/` | 3 | 握手成功；版本不符 close 1002；token 不符 close 1008 |
-| `frames/` | 11 | chat 双向、command 往返（含分段）、forbidden、query 往返、心跳、绑定更新、游戏与生命周期事件 |
-| `tolerance/` | 5 | wire 骨架拒绝、已知类型非法 body、未知 event / request / result 三分支 |
+| `handshake/` | 3 | 握手成功（含 `capabilities` 交集协商）；版本不符 `PROTOCOL_VERSION_MISMATCH` + close 1002；token 不符 `AUTH_FAILED` + close 1008 |
+| `frames/` | 15 | `chat` 双向、游戏与扩展事件（含 `playerUuid` 与 `[ENV]`）、生命周期、心跳、绑定更新、`command` 单帧/分段/EOF 尾帧/中途异常/`FORBIDDEN`、强类型 `query` 往返与 `UNAVAILABLE`/`INVALID_PARAMS` |
+| `tolerance/` | 7 | wire 骨架拒绝、已知体未知字段剥离、非法 body 静默丢弃 vs 已知请求 `INVALID_PARAMS`、未知 event / request（`UNKNOWN_FRAME_TYPE`）/ result 防乒乓三分支 |
 
 三条校验路径，层层独立：
 
@@ -139,7 +141,7 @@ pnpm gate           # 提交前唯一权威门禁：check + test + build + 夹�
 
 ## 发布状态
 
-- **现行**：`@kuro-bridge/protocol@0.5.0`（2026-12-06 待经 OIDC 流水线上架；上一已发布版本 `0.4.1` 于 2026-10-24 上架，`0.4.0` 为拆仓首发）。
+- **现行**：`@kuro-bridge/protocol@1.0.0`（2026-12-06 `1.0.0` 协议定稿、待经 OIDC 流水线上架；前序版本 `0.5.0`、`0.4.1`、`0.4.0` 见[版本简史](docs/protocol/versioning.md)）。
 - **发布线**：`.github/workflows/release.yml`——push main 的提交若携带未上架版本，经 `prepare`
   门禁与发布件终验后停在 `release` environment 审批，批准后由 OIDC 上架并自动打 tag；仓内不存
   任何 npm token。细节见[发布手册](docs/guides/release.md)。
@@ -148,13 +150,13 @@ pnpm gate           # 提交前唯一权威门禁：check + test + build + 夹�
 
 ## 来源
 
-2026-09-15 自主仓 KuroAdapter（commit `59d3be7`）`bridge/protocol/` 平移拆分，协议内容零改动；canonical 远端 `Kuro-Bridge/KuroProtocol`。
+2026-09-15 自主仓 KuroAdapter（commit `59d3be7`）`bridge/protocol/` 平移拆分，canonical 远端 `Kuro-Bridge/KuroProtocol`。
 
 ---
 
 ## English
 
-KuroProtocol is the single source of truth for the `kurobridge-ws` wire protocol: zod schemas (authoritative), the cross-repo peer guide, and 19 golden fixtures shipped inside the npm package `@kuro-bridge/protocol` (package version = protocol version). All KuroBridge implementations — the full-line KuroAdapter, the pure-Java KuroAdapter-Pure, and the Koishi peer — consume this package and fail their tests on any drift.
+KuroProtocol is the single source of truth for the `kurobridge-ws` wire protocol (v1.0.0): zod schemas (authoritative), the cross-repo peer specification, and 25 golden fixtures (`fixtures/v1.0/`) shipped inside the npm package `@kuro-bridge/protocol` (package version = protocol version). All KuroBridge implementations — the full-line KuroAdapter, the pure-Java KuroAdapter-Pure, and the Koishi / third-party peers — consume this package and fail their tests on any drift.
 
 ```bash
 pnpm install && pnpm gate

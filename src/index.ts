@@ -4,30 +4,41 @@
  * 这里是消息类型的唯一来源（硬约束，见 AGENTS.md）：
  * 任何文件禁止手写消息类型，必须 `import { ... } from "@kuro-bridge/protocol"`。
  *
- * 原型最小集 + v0.2 / v0.3.x / v0.4.0 增量见各子模块与 meta.ts 版本史；
+ * 原型最小集 + v0.2 / v0.3.x / v0.4.0 / v0.5.0 / 1.0.0 增量见各子模块与 meta.ts 版本史；
  * 连接语义与帧目录见 docs/protocol/lifecycle.md 与 docs/protocol/frames.md
  * （历史草案见主仓 KuroAdapter 的 docs/history/draft-v0.1.md，仅供考古）。
  */
 
 import type {
     CommandResultBody,
+    ErrorBody,
     EventMessage,
     FrameHeader,
+    KnownErrorCode,
     RequestMessage,
     ResultBody,
+    StatusSnapshot,
     WireFrame,
 } from "./frame.js";
 import {
     commandResultBodySchema,
+    ERROR_CODES,
     encodeFrame,
+    errorBodySchema,
+    errorCodeSchema,
     eventFrameSchema,
     frameHeaderSchema,
+    playerUuidSchema,
     requestFrameSchema,
     resultBodySchema,
+    statusSnapshotSchema,
+    timestampSchema,
     wireFrameSchema,
 } from "./frame.js";
+import type { KnownCapability } from "./meta.js";
 import {
     isProtocolVersionCompatible,
+    KNOWN_CAPABILITIES,
     PROTOCOL_NAME,
     PROTOCOL_VERSION,
     WS_SUBPROTOCOL,
@@ -114,8 +125,10 @@ export type {
     PongFrame,
     QueryBody,
     QueryFrame,
+    QueryKind,
     QueryResultBody,
     QueryResultFrame,
+    QueryResultOkBody,
     ServerStartBody,
     ServerStartFrame,
     ServerStopBody,
@@ -126,6 +139,8 @@ export type {
     StatusFrame,
     SystemBroadcastBody,
     WsCommandResultBody,
+    WsInboundType,
+    WsOutboundType,
 } from "./messages/ws.js";
 // ---- WS 侧消息 ----
 export {
@@ -133,6 +148,8 @@ export {
     banFrame,
     bindingsUpdatedFrame,
     broadcastFrame,
+    capabilitiesSchema,
+    capabilitySchema,
     commandFrame,
     commandResultFrame,
     deathFrame,
@@ -146,29 +163,50 @@ export {
     platformChatFrame,
     pongFrame,
     queryFrame,
+    queryKindSchema,
+    queryResultBodySchema,
     queryResultFrame,
     serverStartFrame,
     serverStopFrame,
     serverSwitchFrame,
     statusFrame,
     WS_INBOUND_TYPES,
+    WS_OUTBOUND_TYPES,
     wsCommandResultBodySchema,
     wsInboundFrame,
     wsOutboundFrame,
 } from "./messages/ws.js";
-export type { CommandResultBody, EventMessage, FrameHeader, RequestMessage, ResultBody, WireFrame };
+export type {
+    CommandResultBody,
+    ErrorBody,
+    EventMessage,
+    FrameHeader,
+    KnownCapability,
+    KnownErrorCode,
+    RequestMessage,
+    ResultBody,
+    StatusSnapshot,
+    WireFrame,
+};
 // ---- 帧格式 ----
 // ---- 元信息 ----
 export {
     commandResultBodySchema,
+    ERROR_CODES,
     encodeFrame,
+    errorBodySchema,
+    errorCodeSchema,
     eventFrameSchema,
     frameHeaderSchema,
     isProtocolVersionCompatible,
+    KNOWN_CAPABILITIES,
     PROTOCOL_NAME,
     PROTOCOL_VERSION,
+    playerUuidSchema,
     requestFrameSchema,
     resultBodySchema,
+    statusSnapshotSchema,
+    timestampSchema,
     WS_SUBPROTOCOL,
     wireFrameSchema,
 };

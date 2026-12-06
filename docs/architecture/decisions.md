@@ -1,6 +1,6 @@
 # 决策档案
 
-本仓 ADR-001~004 为拆仓后的协议仓独立编号（与主仓编号体系相互独立）；拆仓前的协议历史 ADR
+本仓 ADR-001~005 为拆仓后的协议仓独立编号（与主仓编号体系相互独立）；拆仓前的协议历史 ADR
 （如主仓 ADR-026 兼容协商、ADR-030 品牌迁移）见主仓 KuroAdapter 的决策台账。
 
 ## ADR-001 协议 SSOT 收口与发布线唯一（2026-09-16）
@@ -66,4 +66,38 @@
   必须同行；artifact 保留 30 天，审批拖过期需 dispatch 重跑（registry 比对保证幂等）。
 - **现行落点**：流水线与排障见[发布手册](../guides/release.md)；版本锚、夹具锚、版本史行与
   发布件清单由 `scripts/verify-release.ts`（`pnpm verify:release`）机器校验。
+
+## ADR-005 1.0.0 正式定稿与演进护栏（2026-12-06）
+
+0.x 阶段（`0.1.0`–`0.5.0`）承担了原型验证与多阵营（KuroAdapter / KuroAdapter-Pure / Koishi /
+第三方对端）接入磨合，遗留了 `death.player` 与 `playerName` 命名分裂、`hello_ack` 失败使用
+`reason` 而业务结果用 `error`、`query_result` 缺 `kind` 导致弱类型、`command_result` 缺能力协商
+门控以及错误码仅靠自然语言字符串等债务。借升入 `1.0.0` 正式版窗口期一次收口，之后进入 `1.x`
+稳定演进期。
+
+- **保持 `WS_SUBPROTOCOL = "kurobridge-ws.v1"`，靠主版本 `1 !== 0` 隔离 0.x 预发布**：`0.4.x`–`0.5.x`
+  视为 `kurobridge-ws.v1` 的 `0.x` 预发布；`isProtocolVersionCompatible` 对 `0.x` 与 `1.x` 返回
+  `false` 并以 `PROTOCOL_VERSION_MISMATCH` + `close 1002` 阻断重连，无需为告别 `0.x` 提前消耗
+  `.v2`。自 `1.0.0` 起，未来任何破坏 `1.x` 向后兼容的变更**必须**同时 bump 至 `2.0.0` 与
+  `"kurobridge-ws.v2"`。
+- **一次性 Breaking 清理（收口 0.x 债务）**：
+  - `death` / `player_death` 玩家字段统一对齐为 `playerName`；
+  - `hello_ack` 失败体由 `{ ok: false, reason }` 统一为 `errorBodySchema`（`error` + 可选 `code`）；
+  - `hello.token` 与 `hello.client` 禁止空串 `""`；
+  - `query_result` 成功分支改按 `kind` 判别联合体，消除无类型 `data` 的类型断言；
+  - 全部 13 个 WS 出站事件统一 `eventEnvelopeFields`（`serverId?` / `serverName?` / `timestamp?`），
+    8 个 WS 玩家事件与 4 个 IPC 玩家事件增可选 `playerUuid`；IPC `status` 复用 `statusSnapshotSchema`
+    支持可选 `players`。
+- **交集型 `capabilities` 协商（初始登记 `command_streaming`）**：由客户端在 `hello.capabilities`
+  宣告支持集，服务端计算 `clientCaps ∩ serverCaps` 返回于 `hello_ack.capabilities`，客户端再防御性
+  求交集；任一端省略等价 `[]`、未知 `snake_case` 静默忽略。使长输出流式分段等可选特性具备显式协商
+  准入，不再盲发。
+- **开放式 `ERROR_CODES` 模型**：初始定义 8 个标准错误码，校验正则放宽为任意 `UPPER_SNAKE_CASE`
+  （`^[A-Z][A-Z0-9_]*$`），保证 1.x 小版本或实现方扩展新错误码时不破坏旧消费方的反序列化，
+  消费方对未知码回退通用错误处理。
+- **`1.x` `header` 冻结与未知/非法请求处置**：整个 `1.x` 系列冻结 `header` 仅含 `{ type, id? }`，
+  一切新增字段进入 `body`（配合未知键剥离实现前向兼容）；非 `hello` 且带合法 UUID `id` 的已知请求
+  帧（如未来 1.1 新 `query.kind`）body 校验失败时回同 `id` `INVALID_PARAMS`，避免请求方死等超时；
+  握手前非 `hello` 帧静默丢弃、不回执，防止未鉴权探测。
+
 

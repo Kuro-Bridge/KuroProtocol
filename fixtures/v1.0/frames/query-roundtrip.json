@@ -1,0 +1,62 @@
+{
+    "name": "frames-query-roundtrip",
+    "note": "强类型 query / query_result 三类全覆盖（1.0.0）：ok 分支按 kind 判别联合体收敛 data 形状——kind=\"bindings\" 为 string[]，kind=\"status\" 为 StatusSnapshot（含可选 players），kind=\"players\" 为 string[]。对应关系：frames[0]->[1]、frames[2]->[3]、frames[4]->[5]。",
+    "source": "Protocol src/messages/ws.ts (queryFrame / queryResultFrame / queryResultBodySchema) + src/messages/ws.test.ts",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "query", "id": "c0ffee00-0000-4000-8000-000000000003" },
+                "body": { "kind": "bindings" }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "query_result", "id": "c0ffee00-0000-4000-8000-000000000003" },
+                "body": { "ok": true, "kind": "bindings", "data": ["114514", "1919810"] }
+            }
+        },
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "query", "id": "c0ffee00-0000-4000-8000-000000000004" },
+                "body": { "kind": "status" }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "query_result", "id": "c0ffee00-0000-4000-8000-000000000004" },
+                "body": {
+                    "ok": true,
+                    "kind": "status",
+                    "data": {
+                        "tps": 20,
+                        "onlinePlayers": 2,
+                        "uptimeSeconds": 3600,
+                        "players": ["Steve", "Alex"]
+                    }
+                }
+            }
+        },
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "query", "id": "c0ffee00-0000-4000-8000-000000000005" },
+                "body": { "kind": "players" }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "query_result", "id": "c0ffee00-0000-4000-8000-000000000005" },
+                "body": { "ok": true, "kind": "players", "data": ["Steve", "Alex"] }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

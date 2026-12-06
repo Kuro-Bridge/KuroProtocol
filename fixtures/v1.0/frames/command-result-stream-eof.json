@@ -1,0 +1,56 @@
+{
+    "name": "frames-command-result-stream-eof",
+    "note": "command_result 未知 totalChunks 的流式分段与空 EOF 尾帧：服务端无法预先获知总片数时可省略 totalChunks，连续发出 chunkIndex=0,1（isFinal:false），最终以省略 output 的空 EOF 尾帧 { ok: true, chunkIndex: 2, isFinal: true } 收口。",
+    "source": "Protocol src/messages/ws.ts (commandResultOkBodySchema) + src/messages/ws.test.ts 未知 totalChunks 含空 EOF 尾帧用例",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "command", "id": "c0ffee00-0000-4000-8000-000000000101" },
+                "body": {
+                    "command": "timings paste",
+                    "source": { "channel": "114514", "userId": "10001" }
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000101" },
+                "body": {
+                    "ok": true,
+                    "output": ["Collecting timings..."],
+                    "chunkIndex": 0,
+                    "isFinal": false
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000101" },
+                "body": {
+                    "ok": true,
+                    "output": ["Report ready."],
+                    "chunkIndex": 1,
+                    "isFinal": false
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000101" },
+                "body": {
+                    "ok": true,
+                    "chunkIndex": 2,
+                    "isFinal": true
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

@@ -1,0 +1,52 @@
+{
+    "name": "tolerance-known-body-unknown-fields-stripped",
+    "note": "前向兼容·已知帧 body 未知字段剥离：1.x 冻结 header 仅含 { type, id? }，所有扩展字段放入 body；旧端收到 1.1+ 新增的 body 未知字段（如 hello.futureFlag、hello_ack.serverLocale、chat.displayPrefix）时，非严格校验应剥离未知字段并正常通过业务处理，不断连、不报错。",
+    "source": "Protocol src/messages/ws.test.ts 未知字段剥离用例 + docs/protocol/frames.md + docs/protocol/versioning.md",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "hello", "id": "3f9d2c1e-8b4a-4c3e-9a2d-7f1e5b6c8d90" },
+                "body": {
+                    "peerId": "napuketto-01",
+                    "platform": "napukettoqq",
+                    "version": "1.1.0",
+                    "protocolVersion": "1.1.0",
+                    "capabilities": ["command_streaming"],
+                    "futureFlag": true
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "hello_ack", "id": "3f9d2c1e-8b4a-4c3e-9a2d-7f1e5b6c8d90" },
+                "body": {
+                    "ok": true,
+                    "serverId": "srv-1",
+                    "version": "1.0.0",
+                    "protocolVersion": "1.0.0",
+                    "channelBindings": ["114514"],
+                    "capabilities": ["command_streaming"],
+                    "futureAckMeta": { "region": "ap-east" }
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "chat" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Steve",
+                    "content": "hello",
+                    "futureBadge": "MVP"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}

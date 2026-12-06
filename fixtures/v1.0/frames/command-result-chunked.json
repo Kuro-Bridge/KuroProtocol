@@ -1,0 +1,47 @@
+{
+    "name": "frames-command-result-chunked",
+    "note": "command_result 已知 totalChunks 的流式分段回传（须双方在握手期协商 command_streaming 能力）：同一 command 请求 id 连续回传 chunkIndex=0..totalChunks-1，且满足 isFinal === (chunkIndex === totalChunks - 1)。",
+    "source": "Protocol src/messages/ws.ts (wsCommandResultBodySchema) + docs/protocol/frames.md command_result 分段状态机规范",
+    "frames": [
+        {
+            "dir": "peer->server",
+            "frame": {
+                "header": { "type": "command", "id": "c0ffee00-0000-4000-8000-000000000099" },
+                "body": {
+                    "command": "help",
+                    "source": { "channel": "114514", "userId": "10001" }
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000099" },
+                "body": {
+                    "ok": true,
+                    "output": ["--- Help (1/2) ---", "/list - list players"],
+                    "chunkIndex": 0,
+                    "totalChunks": 2,
+                    "isFinal": false
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "command_result", "id": "c0ffee00-0000-4000-8000-000000000099" },
+                "body": {
+                    "ok": true,
+                    "output": ["--- Help (2/2) ---", "/tps - show tps"],
+                    "chunkIndex": 1,
+                    "totalChunks": 2,
+                    "isFinal": true
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": "frames[1]", "close": null }
+    }
+}
