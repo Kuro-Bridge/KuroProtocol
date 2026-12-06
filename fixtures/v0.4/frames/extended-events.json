@@ -1,0 +1,78 @@
+{
+    "name": "frames-extended-events",
+    "note": "扩展事件与多服标识样本（服务端→对端事件帧，无 id）：advancement / kick / ban / broadcast / server_switch，均携带可选 serverId 与代理端 serverName。",
+    "source": "KuroProtocol 事件覆盖面扩展与多服标识规范",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "advancement" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Steve",
+                    "advancementKey": "minecraft:story/mine_diamond",
+                    "title": "Diamonds!",
+                    "frameType": "task",
+                    "serverId": "survival-1"
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "kick" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Griefer",
+                    "reason": "AFK timeout",
+                    "operator": "Console",
+                    "serverId": "survival-1"
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "ban" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Cheater",
+                    "reason": "Unfair advantage",
+                    "operator": "Admin",
+                    "serverId": "survival-1"
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "broadcast" },
+                "body": {
+                    "channel": "114514",
+                    "content": "TPS 过低告警：当前 12.5",
+                    "source": "tps_monitor",
+                    "level": "warn",
+                    "serverId": "survival-1"
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "server_switch" },
+                "body": {
+                    "channel": "114514",
+                    "playerName": "Alex",
+                    "fromServer": "lobby",
+                    "toServer": "survival",
+                    "serverId": "proxy-1",
+                    "serverName": "survival"
+                }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

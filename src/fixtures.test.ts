@@ -18,6 +18,7 @@ import commandResultForbidden from "../fixtures/v0.4/frames/command-result-forbi
     type: "json",
 };
 import commandRoundtrip from "../fixtures/v0.4/frames/command-roundtrip.json" with { type: "json" };
+import extendedEvents from "../fixtures/v0.4/frames/extended-events.json" with { type: "json" };
 import gameEvents from "../fixtures/v0.4/frames/game-events.json" with { type: "json" };
 import heartbeatPingPong from "../fixtures/v0.4/frames/heartbeat-ping-pong.json" with {
     type: "json",
@@ -63,6 +64,7 @@ const rawFixtures: unknown[] = [
     heartbeatPingPong,
     bindingsUpdated,
     gameEvents,
+    extendedEvents,
     serverLifecycle,
     wireSkeletonInvalid,
     knownTypeInvalidBody,

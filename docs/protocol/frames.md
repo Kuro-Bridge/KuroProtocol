@@ -50,26 +50,32 @@ id 规则总览：`hello`/`ping`/`command`/`query` 是请求（id 必填）；`h
 - `kind=bindings`：ok 分支 `data` = 当前绑定频道 `string[]`（实时快照）。
 - `kind=players`：ok 分支 `data` = 当前在线玩家名 `string[]`（实时/缓存快照）。
 
-## 帧目录：服务端 → 对端（`wsOutboundFrame`，12 帧）
+## 帧目录：服务端 → 对端（`wsOutboundFrame`，17 帧）
 
 | 帧 | 类型 | body 字段 | 说明 |
 |---|---|---|---|
 | `hello_ack` | 响应（同 hello id） | 见[lifecycle](lifecycle.md) | 握手结果 |
 | `pong` | 响应（同 ping id） | `timestamp`（原样回显） | 心跳应答 |
-| `chat` | 事件 | `channel`、`playerName`、`content` | 游戏 → 平台聊天（玩家在游戏内发言） |
-| `join` | 事件 | `channel`、`playerName` | 玩家进服 |
-| `leave` | 事件 | `channel`、`playerName` | 玩家退服 |
-| `death` | 事件 | `channel`、`player`、`message`（**允许空串**） | 玩家死亡；`message` = 原生死亡消息文本（deathMessage 为 null 时为空串）。注意字段名是 `player`（与 join/leave 的 `playerName` 不一致，历史原因） |
-| `status` | 事件 | `tps`: number（≥0）、`onlinePlayers`: int（≥0）、`uptimeSeconds`: int（≥0）、`players`?: string[] | 服务器状态。**无 channel**（全服状态而非频道消息）；支持事件驱动及可配置周期上报 |
-| `server_start` | 事件 | `serverId`?: string、`timestamp`?: int（≥0） | 服务器启动就绪通知。**无 channel**（全服生命周期事件） |
-| `server_stop` | 事件 | `serverId`?: string、`timestamp`?: int（≥0） | 服务器即将关闭通知（在发 WS close 帧前广播）。**无 channel**（全服生命周期事件） |
+| `chat` | 事件 | `channel`、`playerName`、`content`、`serverId`?、`serverName`? | 游戏 → 平台聊天（玩家在游戏内发言） |
+| `join` | 事件 | `channel`、`playerName`、`serverId`?、`serverName`? | 玩家进服 |
+| `leave` | 事件 | `channel`、`playerName`、`serverId`?、`serverName`? | 玩家退服 |
+| `death` | 事件 | `channel`、`player`、`message`（**允许空串**）、`serverId`?、`serverName`? | 玩家死亡；`message` = 原生死亡消息文本（deathMessage 为 null 时为空串）。注意字段名是 `player`（与 join/leave 的 `playerName` 不一致，历史原因） |
+| `advancement` | 事件 | `channel`、`playerName`、`advancementKey`、`title`、`frameType`?（`"task"` \| `"goal"` \| `"challenge"`）、`serverId`?、`serverName`? | 玩家达成进度/成就（服务端过滤 `recipes/*` 配方解锁；旧版无 display API 时 `frameType` 缺省且 `title` 回退键名） |
+| `kick` | 事件 | `channel`、`playerName`、`reason`（**允许空串**）、`operator`?、`serverId`?、`serverName`? | 玩家被踢出，与正常主动 `leave` 区分 |
+| `ban` | 事件 | `channel`、`playerName`、`reason`（**允许空串**）、`operator`?、`serverId`?、`serverName`? | 玩家被封禁，与正常主动 `leave` 区分 |
+| `broadcast` | 事件 | `channel`、`content`、`source`?、`level`?（`"info"` \| `"warn"` \| `"error"`）、`serverId`?、`serverName`? | 受控的系统/插件公告（如 TPS 告警、管理员系统广播），不破坏 `chat` 仅限玩家源约定 |
+| `server_switch` | 事件 | `channel`、`playerName`、`fromServer`、`toServer`、`serverId`?、`serverName`? | 代理端（Velocity / Bungee）玩家跨服切换事件，避免切服产生误导性进退服刷屏 |
+| `status` | 事件 | `tps`: number（≥0）、`onlinePlayers`: int（≥0）、`uptimeSeconds`: int（≥0）、`players`?: string[]、`serverId`?、`serverName`? | 服务器状态。**无 channel**（全服状态而非频道消息）；支持事件驱动及可配置周期上报 |
+| `server_start` | 事件 | `serverId`?: string、`serverName`?: string、`timestamp`?: int（≥0） | 服务器启动就绪通知。**无 channel**（全服生命周期事件） |
+| `server_stop` | 事件 | `serverId`?: string、`serverName`?: string、`timestamp`?: int（≥0） | 服务器即将关闭通知（在发 WS close 帧前广播）。**无 channel**（全服生命周期事件） |
 | `bindings_updated` | 事件 | `channelBindings`: string[] | 绑定表变更推送——**变更后完整列表**（非增量） |
 | `command_result` | 响应（同 command id） | ok：`{ok:true, output?: string[]}`；error：`{ok:false, error}` | 命令执行结果；`output` 缺省 = 无输出 |
 | `query_result` | 响应（同 query id） | ok：`{ok:true, data}`；error：`{ok:false, error}` | `data` 形状由请求 `kind` 决定（见上） |
 
-**fan-out 语义**：`chat`/`join`/`leave`/`death` 服务端按绑定频道逐频道发**一帧一频道**
+**fan-out 语义与多服标识**：`chat`/`join`/`leave`/`death`/`advancement`/`kick`/`ban`/`broadcast`/`server_switch` 服务端按绑定频道逐频道发**一帧一频道**
 （`channel` 字段即本帧所属频道）——对端按 `channel`（群号）路由到对应群。全部绑定频道都未命中
-你的平台时收不到对应帧；`status` 例外（无频道，全体对端都收）。
+你的平台时收不到对应帧；`status`、`server_start`、`server_stop` 例外（无频道，全体对端都收）。
+所有服务端出站事件均可附带可选字段 `serverId`（服务端实例标识）与 `serverName`（代理端场景下的子服名），以便下游多服聚合、去重与分服展示；旧版对端按未知键剥离规则完全向后兼容。
 
 ## 未知帧容忍（服务端行为，对端建议镜像）
 

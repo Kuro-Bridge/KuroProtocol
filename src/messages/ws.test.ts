@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    advancementFrame,
+    banFrame,
     bindingsUpdatedFrame,
+    broadcastFrame,
     commandFrame,
     commandResultFrame,
     deathFrame,
@@ -9,6 +12,7 @@ import {
     helloAckFrame,
     helloFrame,
     joinFrame,
+    kickFrame,
     leaveFrame,
     pingFrame,
     platformChatFrame,
@@ -17,6 +21,7 @@ import {
     queryResultFrame,
     serverStartFrame,
     serverStopFrame,
+    serverSwitchFrame,
     statusFrame,
     wsInboundFrame,
     wsOutboundFrame,
@@ -577,5 +582,250 @@ describe("WS 聚合帧集（按方向收敛）", () => {
                 body: { kind: "players" },
             }).success,
         ).toBe(true);
+    });
+
+    it("新增扩展事件（advancement/kick/ban/broadcast/server_switch）与多服标识（serverId/serverName）", () => {
+        expect(
+            advancementFrame.safeParse({
+                header: { type: "advancement" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    advancementKey: "minecraft:story/mine_diamond",
+                    title: "Diamonds!",
+                    frameType: "task",
+                    serverId: "survival-1",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            advancementFrame.safeParse({
+                header: { type: "advancement" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    advancementKey: "minecraft:story/mine_diamond",
+                    title: "story/mine_diamond",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            advancementFrame.safeParse({
+                header: { type: "advancement" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    advancementKey: "minecraft:story/mine_diamond",
+                    title: "Diamonds!",
+                    frameType: "unknown",
+                },
+            }).success,
+        ).toBe(false);
+        expect(
+            advancementFrame.safeParse({
+                header: { type: "advancement", id: UUID },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    advancementKey: "minecraft:story/mine_diamond",
+                    title: "Diamonds!",
+                },
+            }).success,
+        ).toBe(false);
+
+        expect(
+            kickFrame.safeParse({
+                header: { type: "kick" },
+                body: {
+                    channel: "10001",
+                    playerName: "Griefer",
+                    reason: "AFK timeout",
+                    operator: "Console",
+                    serverId: "survival-1",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            kickFrame.safeParse({
+                header: { type: "kick" },
+                body: { channel: "10001", playerName: "Griefer", reason: "" },
+            }).success,
+        ).toBe(true);
+        expect(
+            banFrame.safeParse({
+                header: { type: "ban" },
+                body: {
+                    channel: "10001",
+                    playerName: "Cheater",
+                    reason: "Hacking",
+                    operator: "Admin",
+                    serverId: "survival-1",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            banFrame.safeParse({
+                header: { type: "ban", id: UUID },
+                body: { channel: "10001", playerName: "Cheater", reason: "Hacking" },
+            }).success,
+        ).toBe(false);
+
+        expect(
+            broadcastFrame.safeParse({
+                header: { type: "broadcast" },
+                body: {
+                    channel: "10001",
+                    content: "TPS 过低告警：当前 12.5",
+                    source: "tps_monitor",
+                    level: "warn",
+                    serverId: "survival-1",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            broadcastFrame.safeParse({
+                header: { type: "broadcast" },
+                body: { channel: "10001", content: "服务器将在 5 分钟后重启" },
+            }).success,
+        ).toBe(true);
+        expect(
+            broadcastFrame.safeParse({
+                header: { type: "broadcast" },
+                body: { channel: "10001", content: "msg", level: "debug" },
+            }).success,
+        ).toBe(false);
+
+        expect(
+            serverSwitchFrame.safeParse({
+                header: { type: "server_switch" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    fromServer: "lobby",
+                    toServer: "survival",
+                    serverId: "proxy-1",
+                    serverName: "survival",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            serverSwitchFrame.safeParse({
+                header: { type: "server_switch" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    fromServer: "",
+                    toServer: "survival",
+                },
+            }).success,
+        ).toBe(false);
+
+        // 既有出站事件体携带可选 serverId / serverName 合法，空串被拒
+        expect(
+            gameChatFrame.safeParse({
+                header: { type: "chat" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    content: "hi",
+                    serverId: "proxy-1",
+                    serverName: "survival",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            joinFrame.safeParse({
+                header: { type: "join" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    serverId: "proxy-1",
+                    serverName: "lobby",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            leaveFrame.safeParse({
+                header: { type: "leave" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    serverId: "proxy-1",
+                    serverName: "lobby",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            deathFrame.safeParse({
+                header: { type: "death" },
+                body: {
+                    channel: "10001",
+                    player: "Steve",
+                    message: "fell",
+                    serverId: "survival-1",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            statusFrame.safeParse({
+                header: { type: "status" },
+                body: {
+                    tps: 20,
+                    onlinePlayers: 1,
+                    uptimeSeconds: 10,
+                    serverId: "survival-1",
+                    serverName: "survival",
+                },
+            }).success,
+        ).toBe(true);
+        expect(
+            gameChatFrame.safeParse({
+                header: { type: "chat" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    content: "hi",
+                    serverId: "",
+                },
+            }).success,
+        ).toBe(false);
+
+        // 全部新事件均被 wsOutboundFrame 接受、被 wsInboundFrame 拒绝
+        const outboundSamples = [
+            {
+                header: { type: "advancement" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    advancementKey: "minecraft:story/root",
+                    title: "Minecraft",
+                },
+            },
+            {
+                header: { type: "kick" },
+                body: { channel: "10001", playerName: "Steve", reason: "AFK" },
+            },
+            {
+                header: { type: "ban" },
+                body: { channel: "10001", playerName: "Steve", reason: "Cheating" },
+            },
+            {
+                header: { type: "broadcast" },
+                body: { channel: "10001", content: "系统维护公告" },
+            },
+            {
+                header: { type: "server_switch" },
+                body: {
+                    channel: "10001",
+                    playerName: "Steve",
+                    fromServer: "lobby",
+                    toServer: "survival",
+                },
+            },
+        ];
+        for (const sample of outboundSamples) {
+            expect(wsOutboundFrame.safeParse(sample).success).toBe(true);
+            expect(wsInboundFrame.safeParse(sample).success).toBe(false);
+        }
     });
 });

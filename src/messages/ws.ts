@@ -129,11 +129,19 @@ export const pongFrame = requestFrameSchema("pong", pongBodySchema);
 export type PongBody = z.infer<typeof pongBodySchema>;
 export type PongFrame = z.infer<typeof pongFrame>;
 
+const multiServerFields = {
+    /** 服务端实例标识（可选，多服聚合与去重用） */
+    serverId: z.string().min(1).optional(),
+    /** 代理端场景下的子服名（可选，多服分服展示用） */
+    serverName: z.string().min(1).optional(),
+};
+
 const gameChatBodySchema = z.object({
     /** 目标频道（服务端按绑定表逐频道 fan-out，每频道一帧） */
     channel: z.string().min(1),
     playerName: z.string().min(1),
     content: z.string().min(1),
+    ...multiServerFields,
 });
 
 /** 游戏 → 平台聊天（事件） */
@@ -144,6 +152,7 @@ export type GameChatFrame = z.infer<typeof gameChatFrame>;
 const joinBodySchema = z.object({
     channel: z.string().min(1),
     playerName: z.string().min(1),
+    ...multiServerFields,
 });
 
 /** 玩家进服（事件，按绑定频道 fan-out） */
@@ -154,6 +163,7 @@ export type JoinFrame = z.infer<typeof joinFrame>;
 const leaveBodySchema = z.object({
     channel: z.string().min(1),
     playerName: z.string().min(1),
+    ...multiServerFields,
 });
 
 /** 玩家退服（事件，按绑定频道 fan-out） */
@@ -168,6 +178,7 @@ const statusBodySchema = z.object({
     uptimeSeconds: z.number().int().nonnegative(),
     /** 当前在线玩家名列表（可选，向后兼容） */
     players: z.array(z.string().min(1)).optional(),
+    ...multiServerFields,
 });
 
 /** 服务器状态（事件；无 channel——全服状态而非频道消息） */
@@ -210,6 +221,7 @@ const deathBodySchema = z.object({
     player: z.string().min(1),
     /** 死亡消息文本（Bukkit deathMessage 可为 null → 服务端以空串兜底，故允许空串） */
     message: z.string(),
+    ...multiServerFields,
 });
 
 /** 玩家死亡（事件，按绑定频道 fan-out 对齐 join/leave） */
@@ -217,9 +229,93 @@ export const deathFrame = eventFrameSchema("death", deathBodySchema);
 export type DeathBody = z.infer<typeof deathBodySchema>;
 export type DeathFrame = z.infer<typeof deathFrame>;
 
+const advancementFrameTypeSchema = z.union([
+    z.literal("task"),
+    z.literal("goal"),
+    z.literal("challenge"),
+]);
+
+const advancementBodySchema = z.object({
+    /** 目标频道（服务端按绑定表逐频道 fan-out，每频道一帧） */
+    channel: z.string().min(1),
+    playerName: z.string().min(1),
+    /** 进度命名空间键（如 "minecraft:story/mine_diamond"） */
+    advancementKey: z.string().min(1),
+    /** 进度展示标题（旧版无 display API 时回退键名） */
+    title: z.string().min(1),
+    /** 进度框类型（可选：task / goal / challenge） */
+    frameType: advancementFrameTypeSchema.optional(),
+    ...multiServerFields,
+});
+
+/** 玩家达成进度/成就（事件，按绑定频道 fan-out） */
+export const advancementFrame = eventFrameSchema("advancement", advancementBodySchema);
+export type AdvancementFrameType = z.infer<typeof advancementFrameTypeSchema>;
+export type AdvancementBody = z.infer<typeof advancementBodySchema>;
+export type AdvancementFrame = z.infer<typeof advancementFrame>;
+
+const punishmentBodySchema = z.object({
+    /** 目标频道（服务端按绑定表逐频道 fan-out，每频道一帧） */
+    channel: z.string().min(1),
+    playerName: z.string().min(1),
+    /** 踢出/封禁原因（平台未提供时允许空串） */
+    reason: z.string(),
+    /** 执行操作者（可选） */
+    operator: z.string().min(1).optional(),
+    ...multiServerFields,
+});
+
+/** 玩家被踢出（事件，按绑定频道 fan-out，与正常主动 leave 区分） */
+export const kickFrame = eventFrameSchema("kick", punishmentBodySchema);
+export type KickBody = z.infer<typeof punishmentBodySchema>;
+export type KickFrame = z.infer<typeof kickFrame>;
+
+/** 玩家被封禁（事件，按绑定频道 fan-out，与正常主动 leave 区分） */
+export const banFrame = eventFrameSchema("ban", punishmentBodySchema);
+export type BanBody = z.infer<typeof punishmentBodySchema>;
+export type BanFrame = z.infer<typeof banFrame>;
+
+const broadcastLevelSchema = z.union([z.literal("info"), z.literal("warn"), z.literal("error")]);
+
+const systemBroadcastBodySchema = z.object({
+    /** 目标频道（服务端按绑定表逐频道 fan-out，每频道一帧） */
+    channel: z.string().min(1),
+    /** 广播正文 */
+    content: z.string().min(1),
+    /** 广播来源标识（可选，如 "system" / "tps_monitor" / 插件名） */
+    source: z.string().min(1).optional(),
+    /** 告警/广播级别（可选：info / warn / error） */
+    level: broadcastLevelSchema.optional(),
+    ...multiServerFields,
+});
+
+/** 系统/插件受控广播（事件，按绑定频道 fan-out；不破坏 chat 仅限玩家源约定） */
+export const broadcastFrame = eventFrameSchema("broadcast", systemBroadcastBodySchema);
+export type BroadcastLevel = z.infer<typeof broadcastLevelSchema>;
+export type SystemBroadcastBody = z.infer<typeof systemBroadcastBodySchema>;
+export type BroadcastFrame = z.infer<typeof broadcastFrame>;
+
+const serverSwitchBodySchema = z.object({
+    /** 目标频道（服务端按绑定表逐频道 fan-out，每频道一帧） */
+    channel: z.string().min(1),
+    playerName: z.string().min(1),
+    /** 切出子服名 */
+    fromServer: z.string().min(1),
+    /** 切入子服名 */
+    toServer: z.string().min(1),
+    ...multiServerFields,
+});
+
+/** 代理端玩家跨服切换（事件，按绑定频道 fan-out） */
+export const serverSwitchFrame = eventFrameSchema("server_switch", serverSwitchBodySchema);
+export type ServerSwitchBody = z.infer<typeof serverSwitchBodySchema>;
+export type ServerSwitchFrame = z.infer<typeof serverSwitchFrame>;
+
 const serverLifecycleBodySchema = z.object({
     /** 服务端标识（可选） */
     serverId: z.string().min(1).optional(),
+    /** 代理端场景下的子服名（可选） */
+    serverName: z.string().min(1).optional(),
     /** 事件时间戳（毫秒，可选） */
     timestamp: z.number().int().nonnegative().optional(),
 });
@@ -253,6 +349,11 @@ export const wsOutboundFrame = z.union([
     joinFrame,
     leaveFrame,
     deathFrame,
+    advancementFrame,
+    kickFrame,
+    banFrame,
+    broadcastFrame,
+    serverSwitchFrame,
     statusFrame,
     serverStartFrame,
     serverStopFrame,
