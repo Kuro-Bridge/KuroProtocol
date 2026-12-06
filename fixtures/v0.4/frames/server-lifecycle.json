@@ -1,0 +1,37 @@
+{
+    "name": "frames-server-lifecycle",
+    "note": "服务器生命周期与扩展状态样本（服务端→对端事件帧，无 id）：server_start / server_stop 携带可选 serverId 与 timestamp；status 可选携带 players 在线玩家名列表。",
+    "source": "KuroProtocol server_start / server_stop 与 status.players 扩展契约",
+    "frames": [
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "server_start" },
+                "body": { "serverId": "survival-1", "timestamp": 1760000000000 }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "status" },
+                "body": {
+                    "tps": 20,
+                    "onlinePlayers": 2,
+                    "uptimeSeconds": 3600,
+                    "players": ["Steve", "Alex"]
+                }
+            }
+        },
+        {
+            "dir": "server->peer",
+            "frame": {
+                "header": { "type": "server_stop" },
+                "body": { "serverId": "survival-1", "timestamp": 1760003600000 }
+            }
+        }
+    ],
+    "expect": {
+        "schema": "accept",
+        "behavior": { "reply": null, "close": null }
+    }
+}

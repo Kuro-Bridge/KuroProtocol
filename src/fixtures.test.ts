@@ -23,6 +23,7 @@ import heartbeatPingPong from "../fixtures/v0.4/frames/heartbeat-ping-pong.json"
     type: "json",
 };
 import queryRoundtrip from "../fixtures/v0.4/frames/query-roundtrip.json" with { type: "json" };
+import serverLifecycle from "../fixtures/v0.4/frames/server-lifecycle.json" with { type: "json" };
 import handshakeHelloSuccess from "../fixtures/v0.4/handshake/hello-success.json" with {
     type: "json",
 };
@@ -62,6 +63,7 @@ const rawFixtures: unknown[] = [
     heartbeatPingPong,
     bindingsUpdated,
     gameEvents,
+    serverLifecycle,
     wireSkeletonInvalid,
     knownTypeInvalidBody,
     unknownRequestUnknownResultReply,

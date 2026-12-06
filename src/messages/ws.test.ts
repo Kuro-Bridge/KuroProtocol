@@ -15,6 +15,8 @@ import {
     pongFrame,
     queryFrame,
     queryResultFrame,
+    serverStartFrame,
+    serverStopFrame,
     statusFrame,
     wsInboundFrame,
     wsOutboundFrame,
@@ -216,12 +218,37 @@ describe("WS 侧 v0.2 新事件（Server→Peer，均无 id）", () => {
         ).toBe(false);
     });
 
-    it("status 携带 tps / onlinePlayers / uptimeSeconds，数值约束生效", () => {
+    it("status 携带 tps / onlinePlayers / uptimeSeconds，可选 players，数值约束生效", () => {
         const ok = {
             header: { type: "status" },
             body: { tps: 19.5, onlinePlayers: 3, uptimeSeconds: 12345 },
         };
         expect(statusFrame.safeParse(ok).success).toBe(true);
+        const withPlayers = statusFrame.safeParse({
+            header: { type: "status" },
+            body: {
+                tps: 20,
+                onlinePlayers: 2,
+                uptimeSeconds: 100,
+                players: ["Steve", "Alex"],
+            },
+        });
+        expect(withPlayers.success).toBe(true);
+        if (withPlayers.success) {
+            expect(withPlayers.data.body.players).toEqual(["Steve", "Alex"]);
+        }
+        expect(
+            statusFrame.safeParse({
+                header: { type: "status" },
+                body: { tps: 20, onlinePlayers: 0, uptimeSeconds: 100, players: [] },
+            }).success,
+        ).toBe(true);
+        expect(
+            statusFrame.safeParse({
+                header: { type: "status" },
+                body: { tps: 20, onlinePlayers: 1, uptimeSeconds: 100, players: [""] },
+            }).success,
+        ).toBe(false);
         expect(
             statusFrame.safeParse({
                 header: { type: "status" },
@@ -232,6 +259,53 @@ describe("WS 侧 v0.2 新事件（Server→Peer，均无 id）", () => {
             statusFrame.safeParse({
                 header: { type: "status" },
                 body: { tps: 19.5, onlinePlayers: 1.5, uptimeSeconds: 1 },
+            }).success,
+        ).toBe(false);
+    });
+
+    it("server_start / server_stop 为无 id 事件帧，serverId 与 timestamp 均可选", () => {
+        expect(
+            serverStartFrame.safeParse({ header: { type: "server_start" }, body: {} }).success,
+        ).toBe(true);
+        expect(
+            serverStartFrame.safeParse({
+                header: { type: "server_start" },
+                body: { serverId: "survival-1", timestamp: 1700000000000 },
+            }).success,
+        ).toBe(true);
+        expect(
+            serverStopFrame.safeParse({
+                header: { type: "server_stop" },
+                body: { serverId: "survival-1", timestamp: 1700000005000 },
+            }).success,
+        ).toBe(true);
+        expect(
+            serverStopFrame.safeParse({ header: { type: "server_stop" }, body: {} }).success,
+        ).toBe(true);
+        // 带 id 被拒
+        expect(
+            serverStartFrame.safeParse({
+                header: { type: "server_start", id: UUID },
+                body: {},
+            }).success,
+        ).toBe(false);
+        expect(
+            serverStopFrame.safeParse({
+                header: { type: "server_stop", id: UUID },
+                body: {},
+            }).success,
+        ).toBe(false);
+        // 非法字段被拒
+        expect(
+            serverStartFrame.safeParse({
+                header: { type: "server_start" },
+                body: { serverId: "" },
+            }).success,
+        ).toBe(false);
+        expect(
+            serverStopFrame.safeParse({
+                header: { type: "server_stop" },
+                body: { timestamp: -1 },
             }).success,
         ).toBe(false);
     });
@@ -312,7 +386,7 @@ describe("WS 侧 v0.3.0 请求族（Peer→Server）", () => {
         ).toBe(false);
     });
 
-    it("query 请求：kind 仅接受 status / bindings", () => {
+    it("query 请求：kind 仅接受 status / bindings / players", () => {
         expect(
             queryFrame.safeParse({ header: { type: "query", id: UUID }, body: { kind: "status" } })
                 .success,
@@ -321,6 +395,12 @@ describe("WS 侧 v0.3.0 请求族（Peer→Server）", () => {
             queryFrame.safeParse({
                 header: { type: "query", id: UUID },
                 body: { kind: "bindings" },
+            }).success,
+        ).toBe(true);
+        expect(
+            queryFrame.safeParse({
+                header: { type: "query", id: UUID },
+                body: { kind: "players" },
             }).success,
         ).toBe(true);
         expect(
@@ -477,6 +557,24 @@ describe("WS 聚合帧集（按方向收敛）", () => {
             wsOutboundFrame.safeParse({
                 header: { type: "death" },
                 body: { channel: "10001", player: "Steve", message: "boom" },
+            }).success,
+        ).toBe(true);
+        expect(
+            wsOutboundFrame.safeParse({
+                header: { type: "server_start" },
+                body: { serverId: "srv-1", timestamp: 1700000000000 },
+            }).success,
+        ).toBe(true);
+        expect(
+            wsOutboundFrame.safeParse({
+                header: { type: "server_stop" },
+                body: { serverId: "srv-1", timestamp: 1700000005000 },
+            }).success,
+        ).toBe(true);
+        expect(
+            wsInboundFrame.safeParse({
+                header: { type: "query", id: UUID },
+                body: { kind: "players" },
             }).success,
         ).toBe(true);
     });

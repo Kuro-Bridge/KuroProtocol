@@ -85,8 +85,8 @@ export type CommandSource = z.infer<typeof commandSourceSchema>;
 export type CommandFrame = z.infer<typeof commandFrame>;
 
 const queryBodySchema = z.object({
-    /** 查询类别：status = 最近一帧服务器状态快照；bindings = 当前绑定频道列表 */
-    kind: z.union([z.literal("status"), z.literal("bindings")]),
+    /** 查询类别：status = 服务器状态快照（含可选 players）；bindings = 当前绑定频道列表；players = 当前在线玩家名列表 */
+    kind: z.union([z.literal("status"), z.literal("bindings"), z.literal("players")]),
 });
 
 /** 状态/绑定查询（请求；core 本地作答，响应为同 id query_result） */
@@ -166,6 +166,8 @@ const statusBodySchema = z.object({
     tps: z.number().nonnegative(),
     onlinePlayers: z.number().int().nonnegative(),
     uptimeSeconds: z.number().int().nonnegative(),
+    /** 当前在线玩家名列表（可选，向后兼容） */
+    players: z.array(z.string().min(1)).optional(),
 });
 
 /** 服务器状态（事件；无 channel——全服状态而非频道消息） */
@@ -190,7 +192,7 @@ export type CommandResultFrame = z.infer<typeof commandResultFrame>;
 const queryResultBodySchema = z.union([
     z.object({
         ok: z.literal(true),
-        /** data 形状由请求 kind 决定：status → StatusBody 同构；bindings → string[]（协议层不强校验） */
+        /** data 形状由请求 kind 决定：status → StatusBody 同构；bindings → string[]；players → string[]（协议层不强校验） */
         data: z.unknown(),
     }),
     z.object({ ok: z.literal(false), error: z.string().min(1) }),
@@ -215,6 +217,23 @@ export const deathFrame = eventFrameSchema("death", deathBodySchema);
 export type DeathBody = z.infer<typeof deathBodySchema>;
 export type DeathFrame = z.infer<typeof deathFrame>;
 
+const serverLifecycleBodySchema = z.object({
+    /** 服务端标识（可选） */
+    serverId: z.string().min(1).optional(),
+    /** 事件时间戳（毫秒，可选） */
+    timestamp: z.number().int().nonnegative().optional(),
+});
+
+/** 服务器启动就绪（事件；无 channel——全服生命周期事件） */
+export const serverStartFrame = eventFrameSchema("server_start", serverLifecycleBodySchema);
+export type ServerStartBody = z.infer<typeof serverLifecycleBodySchema>;
+export type ServerStartFrame = z.infer<typeof serverStartFrame>;
+
+/** 服务器即将关闭（事件；无 channel——全服生命周期事件） */
+export const serverStopFrame = eventFrameSchema("server_stop", serverLifecycleBodySchema);
+export type ServerStopBody = z.infer<typeof serverLifecycleBodySchema>;
+export type ServerStopFrame = z.infer<typeof serverStopFrame>;
+
 // ---- 聚合（收帧侧「接受任意已知帧」用；zod 4 不支持嵌套判别路径，故平铺 union，决策 D-09）----
 
 /** kurobridge 服务端视角的收帧集 */
@@ -235,6 +254,8 @@ export const wsOutboundFrame = z.union([
     leaveFrame,
     deathFrame,
     statusFrame,
+    serverStartFrame,
+    serverStopFrame,
     bindingsUpdatedFrame,
     commandResultFrame,
     queryResultFrame,

@@ -30,7 +30,7 @@ id 规则总览：`hello`/`ping`/`command`/`query` 是请求（id 必填）；`h
 | `ping` | 请求（id） | `timestamp`: number（整数 ≥0） | 心跳；响应 `pong` |
 | `chat` | 事件（无 id） | `channel`、`sender`、`content`（均非空 string） | 平台 → 游戏聊天。`channel` 未绑定进服务端绑定表时被服务端静默丢弃（debug 日志） |
 | `command` | 请求（id） | `command`（非空 string）、`source`: `{channel, userId}`（均非空） | 执行服务器命令。`command` **不含前导斜杠**（`"whitelist list"` 而非 `"/whitelist list"`）；`source.userId` = 群成员 QQ 号。响应 `command_result` |
-| `query` | 请求（id） | `kind`: `"status"` \| `"bindings"` | 状态/绑定查询。响应 `query_result` |
+| `query` | 请求（id） | `kind`: `"status"` \| `"bindings"` \| `"players"` | 状态/绑定/在线玩家查询。响应 `query_result` |
 
 ### command 语义细节
 
@@ -44,12 +44,13 @@ id 规则总览：`hello`/`ping`/`command`/`query` 是请求（id 必填）；`h
 
 ### query 响应细节
 
-- `kind=status`：ok 分支 `data` = `{"tps": <number>, "onlinePlayers": <int>, "uptimeSeconds": <int>}`
-  （StatusBody 同构）。服务端自最近一帧 `status` 事件后才有缓存——从未收到过时回
+- `kind=status`：ok 分支 `data` = `{"tps": <number>, "onlinePlayers": <int>, "uptimeSeconds": <int>, "players"?: string[]}`
+  （StatusBody 同构，`players` 可选）。服务端优先返回最新实时/缓存状态；尚无可用快照时回
   `{ok:false, error:"no status yet"}`。
 - `kind=bindings`：ok 分支 `data` = 当前绑定频道 `string[]`（实时快照）。
+- `kind=players`：ok 分支 `data` = 当前在线玩家名 `string[]`（实时/缓存快照）。
 
-## 帧目录：服务端 → 对端（`wsOutboundFrame`，10 帧）
+## 帧目录：服务端 → 对端（`wsOutboundFrame`，12 帧）
 
 | 帧 | 类型 | body 字段 | 说明 |
 |---|---|---|---|
@@ -59,7 +60,9 @@ id 规则总览：`hello`/`ping`/`command`/`query` 是请求（id 必填）；`h
 | `join` | 事件 | `channel`、`playerName` | 玩家进服 |
 | `leave` | 事件 | `channel`、`playerName` | 玩家退服 |
 | `death` | 事件 | `channel`、`player`、`message`（**允许空串**） | 玩家死亡；`message` = 原生死亡消息文本（deathMessage 为 null 时为空串）。注意字段名是 `player`（与 join/leave 的 `playerName` 不一致，历史原因） |
-| `status` | 事件 | `tps`: number（≥0）、`onlinePlayers`: int（≥0）、`uptimeSeconds`: int（≥0） | 服务器状态。**无 channel**（全服状态而非频道消息）；推送时机为事件驱动（玩家进出服时），无周期推送 |
+| `status` | 事件 | `tps`: number（≥0）、`onlinePlayers`: int（≥0）、`uptimeSeconds`: int（≥0）、`players`?: string[] | 服务器状态。**无 channel**（全服状态而非频道消息）；支持事件驱动及可配置周期上报 |
+| `server_start` | 事件 | `serverId`?: string、`timestamp`?: int（≥0） | 服务器启动就绪通知。**无 channel**（全服生命周期事件） |
+| `server_stop` | 事件 | `serverId`?: string、`timestamp`?: int（≥0） | 服务器即将关闭通知（在发 WS close 帧前广播）。**无 channel**（全服生命周期事件） |
 | `bindings_updated` | 事件 | `channelBindings`: string[] | 绑定表变更推送——**变更后完整列表**（非增量） |
 | `command_result` | 响应（同 command id） | ok：`{ok:true, output?: string[]}`；error：`{ok:false, error}` | 命令执行结果；`output` 缺省 = 无输出 |
 | `query_result` | 响应（同 query id） | ok：`{ok:true, data}`；error：`{ok:false, error}` | `data` 形状由请求 `kind` 决定（见上） |
