@@ -6,20 +6,20 @@
     }
     .brand {
       fill: #1f2328;
-      font-size: 56px;
+      font-size: 64px;
       letter-spacing: 0;
     }
     .module {
       fill: #59636e;
-      font-size: 20px;
+      font-size: 32px;
       font-weight: 600;
-      letter-spacing: 3px;
+      letter-spacing: 2px;
     }
     @media (prefers-color-scheme: dark) {
       .brand { fill: #f0f6fc; }
       .module { fill: #8b949e; }
     }
   </style>
-  <text class="brand" x="280" y="48" text-anchor="middle"><tspan font-weight="400">Kuro</tspan><tspan font-weight="600">Bridge</tspan></text>
-  <text class="module" x="281.5" y="98" text-anchor="middle">PROTOCOL</text>
+  <text class="brand" x="280" y="50" text-anchor="middle"><tspan font-weight="400">Kuro</tspan><tspan font-weight="600">Bridge</tspan></text>
+  <text class="module" x="281.5" y="80" text-anchor="middle">PROTOCOL</text>
 </svg>
